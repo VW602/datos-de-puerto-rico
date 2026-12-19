@@ -3,10 +3,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { NowView } from "@/components/explorer/NowPanel";
 import { Disclosure } from "@/components/explorer/now/Disclosure";
-import { QuakeDetails } from "@/components/explorer/now/QuakesSection";
+import { QuakeDetails, QuakesSection } from "@/components/explorer/now/QuakesSection";
 import { WaterDetails, WaterSection } from "@/components/explorer/WaterPanel";
+import { AlertStripView } from "@/components/v2/AlertStrip";
+import { HomePage } from "@/components/v2/HomePage";
+import LiveDetails from "@/components/v2/LiveDetails";
+import { TelemetryView } from "@/components/v2/Telemetry";
+import { homeView } from "./views";
 import {
   normalizeNws,
   normalizeUsgs,
@@ -102,22 +106,37 @@ const text = (html: string) =>
     .replace(/&#x27;/g, "'")
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ");
+/** The live parts of the home page for one moment: alert strip (opened), live strip, earthquakes, water. */
 const view = (props: {
   now: Date;
   nws?: NwsSnapshot;
   usgs?: UsgsSnapshot;
   water?: WaterSnapshot | null | "error";
-}) =>
-  renderToStaticMarkup(
-    <NowView
-      now={props.now}
-      nws={props.nws ?? nws("nws-empty.json")}
-      usgs={props.usgs ?? usgs()}
-      water={props.water === undefined ? WATER : props.water}
-    />,
+}) => {
+  const alerts = props.nws ?? nws("nws-empty.json");
+  const quakes = props.usgs ?? usgs();
+  const water = props.water === undefined ? WATER : props.water;
+  const w = water && water !== "error" ? water : null;
+  return renderToStaticMarkup(
+    <>
+      <AlertStripView locale="es" status={alertsStatus(alerts, props.now)} hasCopy={Boolean(alerts.retrievedAt)} initialOpen />
+      <TelemetryView
+        locale="es"
+        now={props.now}
+        settled
+        sources={{
+          nws: { retrievedAt: alerts.retrievedAt, freshness: alerts.freshness },
+          earthquakes: { retrievedAt: quakes.retrievedAt, freshness: quakes.freshness },
+          water: { retrievedAt: w?.retrievedAt ?? null, freshness: w?.sourceFreshness ?? { currentMinutes: 60, staleMinutes: 180 } },
+        }}
+      />
+      <QuakesSection snapshot={quakes} now={props.now} />
+      <WaterSection water={water} now={props.now} />
+    </>,
   );
+};
 const sectionOf = (html: string, id: string) => {
-  const start = html.indexOf(`aria-labelledby="${id}"`);
+  const start = id === "now-alerts" ? html.indexOf('aria-label="Alertas del NWS"') : html.indexOf(`aria-labelledby="${id}"`);
   return html.slice(start, html.indexOf("</section>", start));
 };
 // One "now" where every fixture copy is fresh enough to speak for "now".
@@ -133,46 +152,52 @@ const fresh = () => ({
 });
 
 describe("Ahora en Puerto Rico: order of reading", () => {
-  it("active alerts come first, as cards, with a rule and a count in words", () => {
+  it("on the home page the alert strip comes first, then the map, then the live strip", () => {
+    const html = renderToStaticMarkup(<HomePage locale="es" view={homeView()} />);
+    const order = ['aria-label="Alertas del NWS"', 'aria-labelledby="medida"', 'aria-label="Datos en vivo"'].map((m) =>
+      html.indexOf(m),
+    );
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // The strip's height is reserved before the live copy is checked (no layout shift).
+    expect(html).toMatch(/<section aria-label="Alertas del NWS" class="min-h-\[52px\]">/);
+  });
+
+  it("active alerts: a count and the highest severity in words, every alert one press away, all in Spanish", () => {
     const active = nws("nws-alerts.json", ACTIVE_AT);
     expect(alertsStatus(active, after(ACTIVE_AT, 1)).alerts).toHaveLength(4);
-    const html = activeView();
-    const order = ["now-alerts", "now-quakes", "now-water"].map((id) =>
-      html.indexOf(`aria-labelledby="${id}"`),
-    );
-    expect(order).toEqual([...order].sort((a, b) => a - b));
-    const alerts = sectionOf(html, "now-alerts");
-    expect(alerts).toContain("border-l-accent");
-    expect(text(alerts)).toMatch(/\d+ alertas activas del NWS para Puerto Rico/);
-    expect(alerts.match(/<li class="border-l-4/g)!.length).toBeGreaterThanOrEqual(1);
-    expect(alerts.match(/<li class="border-l-4/g)!.length).toBeLessThanOrEqual(3);
-    // The rest of the alerts are one click away.
-    expect(text(alerts)).toMatch(/Ver las otras \d+ alertas|Ver la otra alerta/);
+    const alerts = sectionOf(activeView(), "now-alerts");
+    const t = text(alerts);
+    expect(t).toMatch(/4 alertas activas del NWS · más alta: Extrema/);
+    expect(alerts).toMatch(/aria-expanded="true"/);
+    expect(alerts.match(/<li class="card /g)).toHaveLength(4);
+    expect(t).toContain("Advertencia de tsunami");
+    // No raw English NWS headline or message type on the Spanish page.
+    expect(t).not.toMatch(/\b(Warning|Advisory|Statement|Watch|Update)\b/);
+    expect(t).toMatch(/Severidad: Extrema/);
   });
 
   it("no alerts is one calm line, much shorter than active alerts", () => {
     const none = sectionOf(view({ ...fresh(), nws: nws("nws-empty.json") }), "now-alerts");
-    expect(text(none)).toMatch(
-      /No hay alertas activas del NWS para Puerto Rico en la última actualización/,
-    );
-    expect(none).not.toContain("border-l-accent");
-    expect(none).not.toMatch(/text-error/);
+    expect(text(none)).toMatch(/Sin alertas activas del NWS en la última copia/);
+    expect(none).not.toContain("aria-expanded");
+    expect(none).not.toMatch(/bg-coral|bg-amber/);
     const active = sectionOf(activeView(), "now-alerts");
-    expect(none.length * 4).toBeLessThan(active.length);
+    expect(none.length * 3).toBeLessThan(active.length);
   });
 
   it("an old copy is said where it matters, calmly, without a page-wide alarm", () => {
     const later = after(LIVE_AT, 30 * 60);
     const html = view({ now: later, nws: nws("nws-empty.json"), usgs: usgs(LIVE_AT) });
     const t = text(html);
-    expect(t).toMatch(/NWS alertas · Desactualizado \(hace 30 h\)/);
-    expect(t).toMatch(/USGS sismos · Desactualizado/);
-    expect(t).toMatch(/No se pudo confirmar el estado actual de las alertas\./);
+    expect(t).toMatch(/NWS ○ Desactualizado · hace 30 h/);
+    expect(t).toMatch(/Sismos ○ Desactualizado/);
+    expect(t).toMatch(/No se pudieron confirmar las alertas del NWS/);
     expect(t).toMatch(/No se pudo confirmar la actividad sísmica actual\./);
-    expect(t).not.toMatch(/No hay alertas activas/);
-    expect(t).not.toMatch(/Datos desactualizados: no se puede confirmar qué está pasando ahora/);
+    expect(t).not.toMatch(/Sin alertas activas/);
+    expect(html).toContain('href="https://www.weather.gov/sju/"');
     // The freshness state is a word and a shape, not only a color.
-    expect(html).toMatch(/aria-hidden="true">○ <\/span>NWS alertas · Desactualizado/);
+    expect(html).toMatch(/<span class="sr-only">○<\/span>Desactualizado/);
   });
 
   it("no events, an old copy and no copy at all read differently", () => {
@@ -201,7 +226,7 @@ describe("Ahora en Puerto Rico: order of reading", () => {
       /No se pudo confirmar la actividad sísmica actual\. No hay ninguna copia del USGS\./,
     );
     expect(unavailable).not.toMatch(/no registra eventos/);
-    expect(text(neverHtml)).toMatch(/× <\/span>|USGS sismos · Sin datos/);
+    expect(text(neverHtml)).toMatch(/Sismos × ?Sin datos/);
     // Water: never retrieved is not "no stations".
     const dry = recordWaterFailure(null, { at: WATER_AT, ok: false, error: "HTTP 503" });
     const water = text(
@@ -310,14 +335,12 @@ describe("summaries first, details on request", () => {
     );
   });
 
-  it("provenance is one disclosure at the end, not repeated under each summary", () => {
-    const html = view(fresh());
-    expect(html.match(/¿De dónde salen estos datos\?/g)).toHaveLength(1);
-    expect(html.lastIndexOf("¿De dónde salen estos datos?")).toBeGreaterThan(
-      html.indexOf('aria-labelledby="now-water"'),
-    );
-    expect(html).not.toContain("API del NWS ↗"); // inside the closed disclosure
-    expect(text(html).match(/Datos provisionales/g) ?? []).toHaveLength(0);
+  it("provenance is one disclosure at the end of the live details, not repeated under each summary", () => {
+    for (const which of ["earthquakes", "water"] as const) {
+      const html = renderToStaticMarkup(<LiveDetails which={which} />);
+      expect(html.match(/¿De dónde salen estos datos\?/g)).toHaveLength(1);
+      expect(html).not.toContain("API del NWS ↗"); // inside the closed disclosure
+    }
   });
 });
 
@@ -367,7 +390,8 @@ describe("disclosure controls", () => {
     const files = [
       ...readdirSync(dir).map((f) => read(`src/components/explorer/now/${f}`)),
       read("src/components/explorer/WaterPanel.tsx"),
-      read("src/components/explorer/NowPanel.tsx"),
+      read("src/components/v2/AlertStrip.tsx"),
+      read("src/components/v2/LiveDetails.tsx"),
     ];
     for (const f of files) {
       expect(f).not.toMatch(/min-w-\[\d+px\]/);

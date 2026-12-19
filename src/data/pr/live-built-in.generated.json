@@ -1,0 +1,24 @@
+{
+  "generated": "GENERADO por scripts/live/built-in-status.ts desde data/current. NO EDITAR A MANO.",
+  "nws": {
+    "retrievedAt": "2026-10-08T23:54:29.766Z",
+    "freshness": {
+      "currentMinutes": 30,
+      "staleMinutes": 60
+    }
+  },
+  "earthquakes": {
+    "retrievedAt": "2026-10-08T23:54:29.974Z",
+    "freshness": {
+      "currentMinutes": 30,
+      "staleMinutes": 180
+    }
+  },
+  "water": {
+    "retrievedAt": "2026-10-10T21:32:20.628Z",
+    "freshness": {
+      "currentMinutes": 60,
+      "staleMinutes": 180
+    }
+  }
+}

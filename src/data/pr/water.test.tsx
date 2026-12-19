@@ -300,7 +300,8 @@ describe("stations vs measurement series", () => {
         if (series !== stations) expect(t).not.toMatch(new RegExp(`\\b${series} estaciones`));
       }
     for (const file of [
-      "src/components/explorer/NowPanel.tsx",
+      "src/components/v2/Telemetry.tsx",
+      "src/components/v2/LiveDetails.tsx",
       "src/components/explorer/WaterPanel.tsx",
     ])
       expect(read(file)).not.toMatch(/estaciones con caudal|estaciones con dato reciente/);

@@ -122,14 +122,16 @@ export function isNewer(a: string | null | undefined, b: string | null | undefin
 
 /**
  * Reads one same-origin live route in the browser. Any failure (network,
- * status, JSON, shape) gives null, and the caller keeps the copy it has.
+ * status, JSON, shape, or `signal` aborting it) gives null, and the caller
+ * keeps the copy it has.
  */
 export async function readLiveRoute<T>(
   path: (typeof LIVE_ROUTES)[keyof typeof LIVE_ROUTES],
   check: (v: unknown) => v is T,
+  signal?: AbortSignal,
 ): Promise<T | null> {
   try {
-    const response = await fetch(path, { headers: { accept: "application/json" } });
+    const response = await fetch(path, { headers: { accept: "application/json" }, signal });
     if (!response.ok) return null;
     const value: unknown = await response.json();
     return check(value) ? value : null;

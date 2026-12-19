@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { SignedPatterns } from "@/components/explorer/AtlasMap";
-import { Legend } from "@/components/explorer/MapBits";
-import { Ranking78 } from "@/components/explorer/Ranking78";
+import { HeroMap, LegendClasses } from "@/components/v2/HeroMap";
+import { RankingCard } from "@/components/v2/RankingCard";
 import {
+  DARK_NEGATIVE_PATTERN_ID,
+  DARK_ZERO_PATTERN_ID,
   NEGATIVE_FILL,
   NEGATIVE_PATTERN_ID,
   NO_DATA_FILL,
@@ -52,16 +53,15 @@ describe("montos con signo (obligaciones federales)", () => {
     expect(colorForValue(1, min, max, "log", true)).toBe(rampColor(0));
   });
 
-  it("los patrones de cero y negativo existen en el mapa", () => {
+  it("los patrones de cero y negativo existen en el mapa del inicio", () => {
     const html = renderToStaticMarkup(
-      <svg>
-        <defs>
-          <SignedPatterns />
-        </defs>
-      </svg>,
+      <HeroMap locale="es" fills={{}} selectedId={null} onSelect={() => {}} label="" />,
     );
-    expect(html).toContain(`id="${ZERO_PATTERN_ID}"`);
-    expect(html).toContain(`id="${NEGATIVE_PATTERN_ID}"`);
+    expect(html).toContain(`id="${DARK_ZERO_PATTERN_ID}"`);
+    expect(html).toContain(`id="${DARK_NEGATIVE_PATTERN_ID}"`);
+    // The light map's ids stay separate, so both maps can share a page.
+    expect(DARK_ZERO_PATTERN_ID).not.toBe(ZERO_PATTERN_ID);
+    expect(DARK_NEGATIVE_PATTERN_ID).not.toBe(NEGATIVE_PATTERN_ID);
   });
 
   it("los montos se escriben con su signo, sin valor absoluto ni piso en cero", () => {
@@ -75,20 +75,22 @@ describe("montos con signo (obligaciones federales)", () => {
 
   it("la leyenda nombra el cero y el neto negativo, sin juzgarlos", () => {
     const html = renderToStaticMarkup(
-      <Legend
-        metric={obligations}
-        min={1000}
-        max={1e9}
-        islandOnly={false}
-        missingCount={1}
-        zeroCount={1}
-        negativeCount={2}
+      <LegendClasses
+        labels={{ noData: "Sin dato publicado", zero: "Cero publicado", negative: "Neto negativo" }}
+        counts={{ noData: 1, zero: 1, negative: 2 }}
       />,
     );
-    expect(html).toContain("Neto negativo (2)");
-    expect(html).toContain("$0 (1)");
-    expect(html).toContain("Sin dato publicado (1)");
+    const words = html.replace(/<[^>]+>/g, "");
+    expect(words).toContain("Neto negativo (2)");
+    expect(words).toContain("Cero publicado (1)");
+    expect(words).toContain("Sin dato publicado (1)");
     expect(html).not.toMatch(/peor|mejor|alarma|malo/i);
+    // Nothing to name: no list at all.
+    expect(
+      renderToStaticMarkup(
+        <LegendClasses labels={{ noData: "a", zero: "b", negative: "c" }} counts={{ noData: 0, zero: 0, negative: 0 }} />,
+      ),
+    ).toBe("");
   });
 
   it("en el ranking, los negativos quedan bajo el cero y aparte del eje positivo", () => {
@@ -101,22 +103,28 @@ describe("montos con signo (obligaciones federales)", () => {
     ];
     const ranking = rankByMetric(places, "fedObligations", obligations.scale);
     expect(ranking.ranked.map((p) => p.values.fedObligations)).toEqual([5_000_000, 0, -1_200_000]);
-    const fills = Object.fromEntries(
-      places.map((p) => [
-        p.id,
-        colorForValue(p.values.fedObligations ?? null, ranking.min, ranking.max, "log", true),
-      ]),
-    );
+    const rows = ranking.ranked.map((p) => ({
+      id: p.id,
+      name: p.name,
+      slug: p.name.toLowerCase(),
+      value: p.values.fedObligations as number,
+    }));
     const html = renderToStaticMarkup(
-      <Ranking78
+      <RankingCard
+        locale="es"
         metric={obligations}
-        ranking={ranking}
-        fills={fills}
+        rows={rows}
+        min={ranking.min}
+        max={ranking.max}
+        median={ranking.median}
+        scale={obligations.scale}
         selectedId={null}
-        missingCount={1}
-        onSelect={() => {}}
+        missing={1}
       />,
     );
     expect(html).toContain("−$1.2 millones");
+    expect(html).toContain("$0");
+    // Only the positive amount gets a bar; zero and the net negative get none.
+    expect(html.match(/class="block h-full rounded-full bg-blue"/g)).toHaveLength(1);
   });
 });

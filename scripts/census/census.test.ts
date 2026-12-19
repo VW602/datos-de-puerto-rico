@@ -244,7 +244,14 @@ describe("sin Census Reporter ni consultas al Censo en el producto", () => {
   it("el código del sitio no consulta al Censo ni tiene funciones de servidor para eso", () => {
     for (const file of files.filter((f) => f.includes(`${join(ROOT, "src")}`))) {
       const text = readFileSync(file, "utf8");
-      expect(text, file).not.toMatch(/census\.gov|createServerFn|fetchLive/);
+      expect(text, file).not.toMatch(/census\.gov|fetchLive/);
+      // Server functions exist only to hand pages slices of the committed data (src/server/data-fns.ts).
+      if (!file.endsWith(join("src", "server", "data-fns.ts"))) expect(text, file).not.toMatch(/createServerFn/);
+    }
+    // Neither the server functions nor their implementation fetch anything: no network, no URLs.
+    for (const name of ["data-fns.ts", "data-impl.tsx"]) {
+      const text = readFileSync(join(ROOT, "src", "server", name), "utf8");
+      expect(text, name).not.toMatch(/fetch\(|https?:\/\//);
     }
   });
 

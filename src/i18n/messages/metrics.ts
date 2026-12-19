@@ -4,12 +4,14 @@
  * English keeps the same meaning, especially for money: obligated, outlays,
  * approved and awarded are different things and stay different.
  */
-import { FUNDS_FY } from "../../data/pr/funds.ts";
-import { LAUS_LATEST, LAUS_LATEST_PRELIMINARY } from "../../data/pr/laus.ts";
+// Generated dates only (scripts/build/data-facts.ts): the catalog never loads the BLS or USAspending files.
+import facts from "../../data/pr/data-facts.generated.json";
 import { defineMessages } from "../define.ts";
 import { monthLabel, monthShort } from "../format.ts";
 
-const prelim = LAUS_LATEST_PRELIMINARY;
+const FUNDS_FY = facts.fundsFiscalYear;
+const LAUS_LATEST = facts.lausLatest;
+const prelim = facts.lausLatestPreliminary;
 const ACS_2023 = "2019–2023";
 const ACS_2024 = "2020–2024";
 

@@ -3,15 +3,23 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DataTable } from "@/components/explorer/DataTable";
-import { NoDataPattern } from "@/components/explorer/AtlasMap";
+import { HeroMap, MAP_SHAPES } from "@/components/v2/HeroMap";
 import geometry from "../../../data/generated/municipios.geometry.json";
+import mapPaths from "./map.generated.json";
 import {
+  DARK_NEGATIVE_PATTERN_ID,
+  DARK_NO_DATA_HATCH,
+  DARK_NO_DATA_PATTERN_ID,
+  DARK_RAMP,
+  DARK_SIGNED_PATTERNS,
+  DARK_ZERO_PATTERN_ID,
   NO_DATA_FILL,
   NO_DATA_HATCH,
   NO_DATA_PATTERN_ID,
   RAMP,
   colorForValue,
+  darkColorForValue,
+  darkRampColor,
   rampColor,
 } from "../scale";
 import {
@@ -34,13 +42,9 @@ import {
   zoomView,
   MAX_ZOOM,
 } from "./geo";
-import { applyLayers } from "./layers";
 import { prMetricById } from "./metrics";
-import { municipios } from "./places";
 import { agencyDisplay, deltaText, searchPlaces, shortPeriod } from "./present";
 import { PUBLIC_SOURCES } from "./sources";
-import { toPublicPlaces } from "./public";
-import { rankByMetric } from "./ranking";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const idByName = new Map(SHAPES.map((shape) => [shape.name, shape.id]));
@@ -89,17 +93,17 @@ describe("sin dato: siempre trama, nunca gris plano", () => {
     expect(NO_DATA_FILL).not.toBe(colorForValue(0, 0, 10, "linear"));
   });
 
-  it("el patrón dibuja rayas visibles sobre la base (≥ 3:1)", () => {
-    const markup = renderToStaticMarkup(
-      <svg>
-        <NoDataPattern />
-      </svg>,
-    );
-    expect(markup).toContain(`<pattern id="${NO_DATA_PATTERN_ID}"`);
-    expect(markup).toMatch(new RegExp(`<line[^>]*stroke="${NO_DATA_HATCH.stripe}"`));
-    expect(markup).toMatch(new RegExp(`<rect[^>]*fill="${NO_DATA_HATCH.base}"`));
+  it("el patrón dibuja rayas visibles sobre la base (≥ 3:1), en el mapa claro y en el oscuro", () => {
     expect(NO_DATA_HATCH.stripeWidth).toBeGreaterThan(1);
     expect(contrast(NO_DATA_HATCH.stripe, NO_DATA_HATCH.base)).toBeGreaterThanOrEqual(3);
+    const markup = renderToStaticMarkup(
+      <HeroMap locale="es" fills={{}} selectedId={null} onSelect={() => {}} label="" />,
+    );
+    expect(markup).toContain(`<pattern id="${DARK_NO_DATA_PATTERN_ID}"`);
+    expect(markup).toMatch(new RegExp(`<line[^>]*stroke="${DARK_NO_DATA_HATCH.stripe}"`));
+    expect(markup).toMatch(new RegExp(`<rect[^>]*fill="${DARK_NO_DATA_HATCH.base}"`));
+    expect(DARK_NO_DATA_HATCH.stripeWidth).toBeGreaterThan(1);
+    expect(contrast(DARK_NO_DATA_HATCH.stripe, DARK_NO_DATA_HATCH.base)).toBeGreaterThanOrEqual(3);
   });
 
   it("el CSS del mapa no le pone relleno a los municipios (no tapa la trama)", () => {
@@ -112,20 +116,48 @@ describe("sin dato: siempre trama, nunca gris plano", () => {
 describe("estados del mapa sin depender del color", () => {
   const css = readFileSync(join(ROOT, "src/styles.css"), "utf8");
   const rule = (name: string) => css.match(new RegExp(`\\.${name}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+  const width = (text: string) => Number(text.match(/stroke-width:\s*([\d.]+)px/)?.[1]);
 
-  it("seleccionado: línea sólida sobre halo blanco", () => {
-    expect(rule("map-selected-halo")).toMatch(/stroke:\s*#ffffff/);
+  it("seleccionado: línea blanca sólida sobre un halo cian, más ancho", () => {
+    expect(rule("map-selected")).toMatch(/stroke:\s*#ffffff/);
     expect(rule("map-selected")).not.toMatch(/dasharray/);
+    expect(rule("map-selected-glow")).toMatch(/stroke:\s*var\(--color-cyan\)/);
+    expect(width(rule("map-selected-glow"))).toBeGreaterThan(width(rule("map-selected")));
   });
 
-  it("foco: línea discontinua sobre halo, distinta de la selección", () => {
-    expect(rule("map-focus")).toMatch(/stroke-dasharray/);
-    expect(rule("map-focus-halo")).toMatch(/stroke:\s*#ffffff/);
+  it("hover y foco: más finos que la selección", () => {
+    const hover = css.match(/\.map-link:hover \.map-municipio\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(width(hover)).toBeLessThan(width(rule("map-selected")));
+    expect(css).toMatch(/\.map-link:focus-visible \.map-municipio,\s*\.map-link:hover \.map-municipio/);
   });
 
-  it("hover: más fina que la selección", () => {
-    const width = (text: string) => Number(text.match(/stroke-width:\s*([\d.]+)px/)?.[1]);
-    expect(width(rule("map-hover"))).toBeLessThan(width(rule("map-selected")));
+  it("el municipio seleccionado se dibuja encima, con su halo, en el mapa del inicio", () => {
+    const markup = renderToStaticMarkup(
+      <HeroMap locale="es" fills={{}} selectedId="72065" onSelect={() => {}} label="" />,
+    );
+    expect(markup).toMatch(/class="map-outline map-selected-glow"[\s\S]*class="map-outline map-selected"/);
+  });
+});
+
+describe("escala oscura (tarjeta del mapa)", () => {
+  it("azul pizarra → índigo → coral, sin cambiar sus paradas", () => {
+    expect(DARK_RAMP).toEqual(["#2B3D6B", "#3D4FA6", "#6650D1", "#B04BAE", "#F43F5E"]);
+    expect(darkRampColor(0)).toBe("#2B3D6B");
+    expect(darkRampColor(1)).toBe("#F43F5E");
+  });
+
+  it("cada parada es más clara que la anterior, y la más baja se distingue del fondo", () => {
+    const lum = DARK_RAMP.map(luminance);
+    for (let i = 1; i < lum.length; i += 1) expect(lum[i]).toBeGreaterThan(lum[i - 1]);
+    expect(contrast(DARK_RAMP[0], "#0B1120")).toBeGreaterThanOrEqual(1.5);
+  });
+
+  it("sin dato, cero y neto negativo tienen su propio patrón, nunca un color de la escala", () => {
+    expect(darkColorForValue(null, 0, 10, "linear")).toBe(`url(#${DARK_NO_DATA_PATTERN_ID})`);
+    expect(darkColorForValue(0, 0, 10, "log", true)).toBe(`url(#${DARK_ZERO_PATTERN_ID})`);
+    expect(darkColorForValue(-5, 0, 10, "log", true)).toBe(`url(#${DARK_NEGATIVE_PATTERN_ID})`);
+    expect(darkColorForValue(0, 0, 10, "linear")).toBe(DARK_RAMP[0]);
+    expect(DARK_SIGNED_PATTERNS.zero.base).toBe(DARK_NO_DATA_HATCH.base);
   });
 });
 
@@ -291,33 +323,32 @@ describe("textos de presentación", () => {
   });
 });
 
-describe("tabla secundaria accesible", () => {
-  const places = toPublicPlaces(applyLayers(municipios));
-  const metric = prMetricById("poverty");
-  const ranking = rankByMetric(places, "poverty", "linear");
-  const markup = renderToStaticMarkup(
-    <DataTable
-      metric={metric}
-      places={places}
-      ranking={ranking}
-      selectedId="72113"
-      onSelect={() => {}}
-    />,
-  );
+describe("trazos simplificados del mapa del inicio", () => {
+  const collection = geometry as unknown as GeoJSON.FeatureCollection;
 
-  it("los encabezados anuncian su orden", () => {
-    expect(markup).toContain('aria-sort="ascending"');
-    expect(markup.match(/aria-sort="none"/g)?.length).toBeGreaterThanOrEqual(2);
+  it("los 78 municipios, con todos sus anillos: ninguna isla se quita ni se inventa", () => {
+    expect(MAP_SHAPES).toHaveLength(78);
+    expect(mapPaths.width).toBe(WORLD_WIDTH);
+    for (const feature of collection.features) {
+      const id = (feature.properties as { id: string }).id;
+      const shape = mapPaths.shapes.find((item) => item.id === id)!;
+      expect(shape, id).toBeDefined();
+      expect(shape.rings, id).toBe(SHAPE_BY_ID.get(id)!.rings.length);
+      expect(shape.d.match(/M/g)?.length, id).toBe(shape.rings);
+    }
   });
 
-  it("la fila seleccionada se marca con texto y borde, no solo color", () => {
-    expect(markup).toContain('Ponce<span class="sr-only"> (seleccionado)</span>');
-    expect(markup).toMatch(/<tr class="[^"]*border-y-2[^"]*font-bold/);
+  it("misma proyección que el resto del sitio: cada etiqueta cae dentro de su municipio", () => {
+    for (const shape of mapPaths.shapes) {
+      const full = SHAPE_BY_ID.get(shape.id)!;
+      expect(contains(full, shape.label[0], shape.label[1]), shape.name).toBe(true);
+    }
   });
 
-  it("cada barra frente a la mediana lleva su número con signo", () => {
-    expect(markup).toContain("+5.7 pts");
-    expect(markup.match(/ pts</g)?.length).toBe(78);
+  it("es mucho más liviano que la geometría completa", () => {
+    const paths = mapPaths.shapes.reduce((n, shape) => n + shape.d.length, 0);
+    const full = SHAPES.reduce((n, shape) => n + shape.d.length, 0);
+    expect(paths).toBeLessThan(full / 3);
   });
 });
 
@@ -423,15 +454,21 @@ describe("pulido final del atlas", () => {
     const fonts = readFileSync(join(ROOT, "src/fonts.css"), "utf8");
     const urls = [...fonts.matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1].split("/").pop());
     expect(urls.sort()).toEqual([
-      "newsreader-latin-opsz-normal.woff2",
-      "source-sans-3-latin-400-italic.woff2",
-      "source-sans-3-latin-400-normal.woff2",
-      "source-sans-3-latin-600-normal.woff2",
-      "source-sans-3-latin-700-normal.woff2",
+      "inter-latin-wght-normal.woff2",
+      "jetbrains-mono-latin-500-normal.woff2",
+      "plus-jakarta-sans-latin-wght-normal.woff2",
     ]);
-    expect(fonts.match(/font-display: swap;/g)).toHaveLength(5);
+    expect(fonts.match(/font-display: swap;/g)).toHaveLength(3);
     expect(readFileSync(join(ROOT, "src/styles.css"), "utf8")).toMatch(
       /^@import "\.\/fonts\.css";/,
     );
+  });
+
+  it("sin letras con serifa: Plus Jakarta Sans, Inter y JetBrains Mono", () => {
+    const css = readFileSync(join(ROOT, "src/styles.css"), "utf8");
+    expect(css).toMatch(/--font-display: "Plus Jakarta Sans"/);
+    expect(css).toMatch(/--font-sans: "Inter"/);
+    expect(css).toMatch(/--font-mono: "JetBrains Mono"/);
+    expect(css + readFileSync(join(ROOT, "src/fonts.css"), "utf8")).not.toMatch(/Newsreader|Source Sans|Georgia|(?<!sans-)serif\b/);
   });
 });

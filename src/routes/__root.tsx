@@ -19,12 +19,13 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: SITE_NAME },
-      { name: "theme-color", content: "#F6F3EC" },
+      { name: "theme-color", content: "#F4F6FA" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: SITE_NAME },
       { name: "twitter:card", content: "summary" },
     ],
     links: [
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "stylesheet", href: appCss },
     ],
@@ -42,7 +43,7 @@ function RootDocument() {
       <head>
         <HeadContent />
       </head>
-      <body className="bg-bg text-fg">
+      <body className="bg-app text-ink">
         <LocaleProvider locale={locale}>
           <Outlet />
         </LocaleProvider>

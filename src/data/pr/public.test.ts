@@ -127,9 +127,11 @@ describe("frontera de publicación", () => {
 
   it("los archivos públicos son solo los esperados", () => {
     expect(filesUnder("public").sort()).toEqual([
+      "public/favicon.ico",
       "public/favicon.svg",
       "public/og.png",
       "public/robots.txt",
+      "public/sitemap.xml",
     ]);
     const generated = filesUnder("data/generated").filter(
       (f) => !f.startsWith("data/generated/fema-projects/"),

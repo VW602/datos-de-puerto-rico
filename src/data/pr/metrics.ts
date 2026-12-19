@@ -237,6 +237,9 @@ export const METRICS_BY_LOCALE: Record<Locale, PrMetric[]> = {
 /** The Spanish list (the original). */
 export const PR_METRICS: PrMetric[] = METRICS_BY_LOCALE.es;
 
+/** Every measure id, in catalog order. */
+export const PR_METRIC_IDS: PrMetricId[] = PR_METRICS.map((metric) => metric.id);
+
 export function prMetricById(id: PrMetricId, locale: Locale = "es"): PrMetric {
   const metric = METRICS_BY_LOCALE[locale].find((item) => item.id === id);
   if (!metric) throw new Error(`Unknown metric: ${id}`);

@@ -1,14 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppPage } from "@/lib/app-page";
-import { pageHead, validateAppSearch } from "@/lib/locale-url";
+import { HomePage } from "@/components/v2/HomePage";
+import { validateHomeSearch } from "@/lib/locale-url";
+import { homeHead, placeRedirect } from "@/lib/routes";
+import { fetchHomeView } from "@/server/data-fns";
 
 /** Spanish, the default language, at the root. */
 export const Route = createFileRoute("/")({
-  validateSearch: validateAppSearch,
-  head: () => pageHead("es"),
-  component: SpanishPage,
+  validateSearch: validateHomeSearch,
+  beforeLoad: ({ search }) => placeRedirect("es", search),
+  loader: () => fetchHomeView(),
+  head: ({ loaderData }) => homeHead("es", loaderData),
+  component: SpanishHome,
 });
 
-function SpanishPage() {
-  return <AppPage locale="es" search={Route.useSearch()} />;
+function SpanishHome() {
+  return <HomePage locale="es" view={Route.useLoaderData()} initialMetric={Route.useSearch().metric} />;
 }

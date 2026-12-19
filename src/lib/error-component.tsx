@@ -19,19 +19,19 @@ export function AppErrorComponent({ error }: ErrorComponentProps) {
   }, [dev, error]);
   return (
     <SitePage>
-      <h1 className="font-display text-[38px] leading-tight font-medium md:text-5xl">{t.title}</h1>
-      <p className="max-w-prose text-base text-muted">{t.text}</p>
+      <h1 className="display text-[36px] leading-tight font-extrabold text-ink">{t.title}</h1>
+      <p className="max-w-prose text-base text-ink-2">{t.text}</p>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="flex min-h-11 items-center rounded-[3px] border border-fg px-4 text-[15px] font-semibold"
+          className="flex min-h-11 items-center rounded-full bg-blue px-5 text-[15px] font-bold text-white"
         >
           {t.reload}
         </button>
         <a
           href={LOCALE_INFO[locale].base}
-          className="flex min-h-11 items-center text-[15px] font-semibold text-accent"
+          className="flex min-h-11 items-center text-[15px] font-bold text-blue"
         >
           {t.home}
         </a>

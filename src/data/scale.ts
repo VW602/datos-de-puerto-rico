@@ -167,3 +167,61 @@ export function medianOf(values: number[]): number {
   if (sorted.length % 2 === 1) return sorted[mid];
   return (sorted[mid - 1] + sorted[mid]) / 2;
 }
+
+// ------------------------------------------------------------ dark map (v2)
+
+/**
+ * Dark-surface ramp for the home map card (Obsidian #0B1120): deep slate-blue
+ * → indigo → coral, low to high. Mixed in OKLab like RAMP; OKLab lightness
+ * rises at every stop (0.37 → 0.65), so the order reads without hue, and the
+ * lowest stop still stands off the card (1.8:1, plus municipio borders).
+ */
+export const DARK_RAMP: readonly string[] = ["#2B3D6B", "#3D4FA6", "#6650D1", "#B04BAE", "#F43F5E"];
+export const DARK_RAMP_GRADIENT = `linear-gradient(90deg, ${DARK_RAMP.join(", ")})`;
+
+const DARK_RAMP_LAB = DARK_RAMP.map(toOklab);
+
+/** Color at position t (0–1) of the dark ramp. */
+export function darkRampColor(t: number): string {
+  const x = Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0)) * (DARK_RAMP_LAB.length - 1);
+  const i = Math.min(Math.floor(x), DARK_RAMP_LAB.length - 2);
+  const u = x - i;
+  const a = DARK_RAMP_LAB[i];
+  const b = DARK_RAMP_LAB[i + 1];
+  return fromOklab([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]);
+}
+
+/** Dark-card pattern ids (separate from the light map's, so both can share a page). */
+export const DARK_NO_DATA_PATTERN_ID = "pr-dark-no-data";
+export const DARK_ZERO_PATTERN_ID = "pr-dark-zero";
+export const DARK_NEGATIVE_PATTERN_ID = "pr-dark-negative";
+/** No-data hatch on the dark card: stripes 4.2:1 against their base. Never a flat fill. */
+export const DARK_NO_DATA_HATCH = {
+  base: "#1E293B",
+  stripe: "#7C8BA1",
+  size: 5,
+  stripeWidth: 1.6,
+} as const;
+export const DARK_SIGNED_PATTERNS = {
+  zero: { base: "#1E293B", dot: "#CBD5E1", size: 5, radius: 0.9 },
+  negative: { base: "#1E293B", stripe: "#CBD5E1", size: 5, stripeWidth: 1.4 },
+} as const;
+/** Island-only measures (CDC BRFSS) paint the land this neutral slate. */
+export const DARK_ISLAND_ONLY_FILL = "#334155";
+
+/** colorForValue for the dark card: same classes (no data, zero, negative), dark colors. */
+export function darkColorForValue(
+  value: number | null,
+  min: number,
+  max: number,
+  scale: ScaleKind,
+  signed = false,
+): string {
+  if (value == null) return `url(#${DARK_NO_DATA_PATTERN_ID})`;
+  if (signed) {
+    const cls = valueClass(value);
+    if (cls === "NEGATIVE") return `url(#${DARK_NEGATIVE_PATTERN_ID})`;
+    if (cls === "ZERO") return `url(#${DARK_ZERO_PATTERN_ID})`;
+  }
+  return darkRampColor(normalize(value, min, max, scale));
+}
