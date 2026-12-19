@@ -9,6 +9,7 @@ import type { Fetch, KvConfig } from "./kv.ts";
 import { SCHEDULES } from "../../infra/datos-scheduler/index.ts";
 import { handleLive, type BuiltIn, type KvReader } from "../../src/server/liveRead.ts";
 import { freshness } from "../../src/data/pr/currentModel.ts";
+import { countReadings } from "../coast/normalize.ts";
 import { publishSource, statusChanged, statusKey, type Status } from "./publish.ts";
 import { SOURCE_CHOICES, chooseSources } from "./sources.ts";
 
@@ -27,6 +28,7 @@ const ids = new Set(
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const nws = JSON.parse(read("data/current/nws.json"));
 const water = JSON.parse(read("data/current/usgs-water.json"));
+const coast = JSON.parse(read("data/current/noaa-coast.json"));
 const shift = (iso: string, minutes: number) =>
   new Date(Date.parse(iso) + minutes * 60_000).toISOString();
 /** A run that started just before the committed snapshots were retrieved. */
@@ -84,7 +86,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 const run = (
-  source: "nws" | "earthquakes" | "water",
+  source: "nws" | "earthquakes" | "water" | "coast",
   kv: ReturnType<typeof fakeKv>,
   runStartedAt = RUN,
 ) =>
@@ -264,9 +266,9 @@ describe("Live data → KV workflow", () => {
     expect(wf).toMatch(/^on:\n {2}workflow_dispatch:/m);
     expect(wf).not.toMatch(/^\s*schedule:|cron:/m);
     const runs = wf.match(/^\s*run: .*$/gm) ?? [];
-    expect(runs.length).toBe(5);
+    expect(runs.length).toBe(6);
     for (const line of runs) expect(line).not.toMatch(/npm|npx|wrangler|build|deploy|vite/);
-    expect(runs.filter((l) => /node scripts\//.test(l))).toHaveLength(4);
+    expect(runs.filter((l) => /node scripts\//.test(l))).toHaveLength(5);
     expect(wf).toMatch(/environment: live-data/);
     expect(wf).toMatch(/permissions:\n {2}contents: read/);
     expect(wf).toMatch(/persist-credentials: false/);
@@ -288,7 +290,7 @@ const DAY = "2026-10-14T00:00:00.000Z";
 const at = (minute: number) => shift(DAY, minute);
 
 /** Local copies as if this run retrieved them `minutes` after the committed ones (same content). */
-function retrieve(source: "nws" | "earthquakes" | "water", minutes: number) {
+function retrieve(source: "nws" | "earthquakes" | "water" | "coast", minutes: number) {
   if (source === "water") {
     const t = shift(water.retrievedAt, minutes);
     writeLocal("data/current/usgs-water.json", {
@@ -297,6 +299,18 @@ function retrieve(source: "nws" | "earthquakes" | "water", minutes: number) {
       lastAttempt: { ...water.lastAttempt, at: t },
     });
     writeLocal("data/current/usgs-water-series.json", { ...seriesBase, retrievedAt: t });
+    return t;
+  }
+  if (source === "coast") {
+    const t = shift(coast.retrievedAt, minutes);
+    // Like water, the coast validator checks the per-reading counts against retrievedAt,
+    // so the copy moves by seconds and the counts are recomputed for the new time.
+    writeLocal("data/current/noaa-coast.json", {
+      ...coast,
+      retrievedAt: t,
+      lastAttempt: { ...coast.lastAttempt, at: t },
+      readingFreshness: { ...coast.readingFreshness, atRetrieval: countReadings(coast.data.stations, new Date(t)) },
+    });
     return t;
   }
   const base = source === "nws" ? nws : eqBase;
@@ -311,7 +325,7 @@ const failNws = () =>
     lastAttempt: { at: nws.retrievedAt, ok: false, error: "timeout" },
   });
 const runAt = (
-  source: "nws" | "earthquakes" | "water",
+  source: "nws" | "earthquakes" | "water" | "coast",
   kv: ReturnType<typeof fakeKv>,
   nowIso: string,
 ) =>
@@ -326,7 +340,7 @@ const runAt = (
   });
 const count = (kv: ReturnType<typeof fakeKv>, method: string, key?: string) =>
   kv.calls.filter((c) => c.method === method && (key === undefined || c.key === key)).length;
-const statusOf = (kv: ReturnType<typeof fakeKv>, source: "nws" | "earthquakes" | "water") =>
+const statusOf = (kv: ReturnType<typeof fakeKv>, source: "nws" | "earthquakes" | "water" | "coast") =>
   JSON.parse(kv.store.get(statusKey(source))!) as Status;
 
 describe("status:<source> records changes of state, not every success", () => {
@@ -473,16 +487,18 @@ describe("which sources a run refreshes", () => {
     expect(chooseSources("auto", String(SCHEDULES["*/15 * * * *"]!.refresh_water))).toEqual([
       "nws",
       "earthquakes",
+      "coast",
     ]);
     expect(chooseSources("auto", String(SCHEDULES["7 * * * *"]!.refresh_water))).toEqual(["water"]);
   });
 
   it("a manual run can refresh all three, or any one set; anything else fails closed", () => {
-    expect(chooseSources("all", "false")).toEqual(["nws", "earthquakes", "water"]);
-    expect(chooseSources("all", "true")).toEqual(["nws", "earthquakes", "water"]);
+    expect(chooseSources("all", "false")).toEqual(["nws", "earthquakes", "water", "coast"]);
+    expect(chooseSources("all", "true")).toEqual(["nws", "earthquakes", "water", "coast"]);
     expect(chooseSources("nws,earthquakes", "true")).toEqual(["nws", "earthquakes"]);
     expect(chooseSources("water", "false")).toEqual(["water"]);
-    expect(chooseSources("auto", "false")).toEqual(["nws", "earthquakes"]);
+    expect(chooseSources("auto", "false")).toEqual(["nws", "earthquakes", "coast"]);
+    expect(chooseSources("coast", "false")).toEqual(["coast"]);
     expect(() => chooseSources("everything", "false")).toThrow();
     expect(() => chooseSources("auto", "yes")).toThrow();
   });
@@ -518,9 +534,9 @@ describe("which sources a run refreshes", () => {
 });
 
 describe("a day of scheduled runs: KV operations and freshness", () => {
-  it("about 216 writes a day (was 528), with alerts and earthquakes every 15 minutes and water hourly", async () => {
+  it("about 313 writes a day, with alerts, earthquakes and coast every 15 minutes and water hourly", async () => {
     const kv = fakeKv();
-    const published: Record<string, number[]> = { nws: [], earthquakes: [], water: [] };
+    const published: Record<string, number[]> = { nws: [], earthquakes: [], water: [], coast: [] };
     for (let minute = 0; minute < 24 * 60; minute++) {
       const crons = Object.keys(SCHEDULES).filter((c) =>
         c === "*/15 * * * *" ? minute % 15 === 0 : minute % 60 === 7,
@@ -529,37 +545,39 @@ describe("a day of scheduled runs: KV operations and freshness", () => {
         for (const source of chooseSources("auto", String(SCHEDULES[cron]!.refresh_water))) {
           // Water's validator recomputes per-series freshness against retrievedAt, so its
           // copies move by seconds (still strictly newer), not by the run's hour.
-          retrieve(source, source === "water" ? (published.water!.length + 1) / 60 : minute + 1);
+          retrieve(source, source === "water" || source === "coast" ? ((published[source] ?? []).length + 1) / 60 : minute + 1);
           const r = await runAt(source, kv, at(minute));
           expect(r.outcome).toBe("written");
           published[source]!.push(minute);
         }
     }
     const dataPuts = Object.values(LIVE_KEYS).reduce((n, k) => n + count(kv, "PUT", k), 0);
-    const statusPuts = (["nws", "earthquakes", "water"] as const).reduce(
+    const statusPuts = (["nws", "earthquakes", "water", "coast"] as const).reduce(
       (n, s) => n + count(kv, "PUT", statusKey(s)),
       0,
     );
-    expect(dataPuts).toBe(96 * 2 + 24);
+    expect(dataPuts).toBe(96 * 3 + 24);
     // One record per source when KV starts empty; none after that while all is well.
-    expect(statusPuts).toBe(3);
-    expect(count(kv, "GET")).toBe(2 * (96 * 2 + 24));
+    expect(statusPuts).toBe(4);
+    expect(count(kv, "GET")).toBe(2 * (96 * 3 + 24));
     // Freshness: every source published at its cadence, never more than its interval apart.
     const gaps = (m: number[]) => m.slice(1).map((v, i) => v - m[i]!);
     expect(published.nws).toHaveLength(96);
     expect(Math.max(...gaps(published.nws!))).toBe(15);
     expect(Math.max(...gaps(published.earthquakes!))).toBe(15);
+    expect(published.coast).toHaveLength(96);
+    expect(Math.max(...gaps(published.coast!))).toBe(15);
     expect(published.water).toHaveLength(24);
     expect(Math.max(...gaps(published.water!))).toBe(60);
   }, 120_000);
 
   it("the site reads only live:<source>: its freshness does not depend on status:<source>", async () => {
     const kv = fakeKv();
-    for (const s of ["nws", "earthquakes", "water"] as const) {
-      retrieve(s, s === "water" ? 0.5 : 30);
+    for (const s of ["nws", "earthquakes", "water", "coast"] as const) {
+      retrieve(s, s === "water" || s === "coast" ? 0.5 : 30);
       expect((await runAt(s, kv, at(30))).outcome).toBe("written");
     }
-    for (const s of ["nws", "earthquakes", "water"] as const) kv.store.delete(statusKey(s));
+    for (const s of ["nws", "earthquakes", "water", "coast"] as const) kv.store.delete(statusKey(s));
     const reads: string[] = [];
     const reader: KvReader = {
       get: async (key) => {
@@ -571,12 +589,13 @@ describe("a day of scheduled runs: KV operations and freshness", () => {
       nws,
       earthquakes: eqBase,
       water: { snapshot: water, series: seriesBase },
+      coast,
     } as unknown as BuiltIn;
     const res = await handleLive(new Request("https://x/live/status.json"), reader, builtIn);
     const status = (await res.json()) as {
       sources: Record<string, { kv: string; retrievedAt: string }>;
     };
-    for (const s of ["nws", "earthquakes", "water"]) expect(status.sources[s]!.kv).toBe("newer");
+    for (const s of ["nws", "earthquakes", "water", "coast"]) expect(status.sources[s]!.kv).toBe("newer");
     expect(reads.some((k) => k.startsWith("status:"))).toBe(false);
     // Published 30 minutes after the committed copy and judged one minute later: current.
     const published = status.sources.nws!.retrievedAt;

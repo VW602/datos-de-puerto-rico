@@ -3,6 +3,7 @@ import nws from "../../data/current/nws.json";
 import earthquakes from "../../data/current/usgs-earthquakes.json";
 import waterSeries from "../../data/current/usgs-water-series.json";
 import water from "../../data/current/usgs-water.json";
+import coast from "../../data/current/noaa-coast.json";
 import { fromCache, handleLive, type BuiltIn, type KvReader } from "./liveRead";
 
 /** The copies built into the site: the last known good data, used whenever KV is not newer. */
@@ -10,6 +11,7 @@ const BUILT_IN = {
   nws,
   earthquakes,
   water: { snapshot: water, series: waterSeries },
+  coast,
 } as unknown as BuiltIn;
 
 type CloudflareRequest = Request & {

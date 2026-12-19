@@ -419,6 +419,7 @@ describe("published snapshot", () => {
     expect(read(".gitignore")).toMatch(/^\.cache\/$/m);
     const files = readdirSync(join(ROOT, "data/current"));
     expect(files.sort()).toEqual([
+      "noaa-coast.json",
       "nws.json",
       "usgs-earthquakes.json",
       "usgs-water-series.json",

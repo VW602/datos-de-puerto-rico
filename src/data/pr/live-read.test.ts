@@ -35,6 +35,7 @@ const BUILT: BuiltIn = {
     snapshot: json("data/current/usgs-water.json"),
     series: json("data/current/usgs-water-series.json"),
   },
+  coast: json("data/current/noaa-coast.json"),
 };
 const later = (iso: string | null, minutes = 30) =>
   new Date(Date.parse(iso!) + minutes * 60_000).toISOString();
@@ -303,7 +304,7 @@ describe("/live/* routes", () => {
   it("status reports where each snapshot came from, with no visitor data and no invented refreshes", async () => {
     const body = await (await handleLive(req(LIVE_ROUTES.status), kvWith({}), BUILT)).json();
     expect(body.kvBinding).toBe(true);
-    expect(Object.keys(body.sources)).toEqual(["nws", "earthquakes", "water"]);
+    expect(Object.keys(body.sources)).toEqual(["nws", "earthquakes", "water", "coast"]);
     expect(body.sources.nws).toMatchObject({
       servedFrom: "built-in",
       kv: "empty",

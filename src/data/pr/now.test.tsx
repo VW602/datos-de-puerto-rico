@@ -128,6 +128,7 @@ const view = (props: {
           nws: { retrievedAt: alerts.retrievedAt, freshness: alerts.freshness },
           earthquakes: { retrievedAt: quakes.retrievedAt, freshness: quakes.freshness },
           water: { retrievedAt: w?.retrievedAt ?? null, freshness: w?.sourceFreshness ?? { currentMinutes: 60, staleMinutes: 180 } },
+          coast: { retrievedAt: null, freshness: { currentMinutes: 30, staleMinutes: 60 } },
         }}
       />
       <QuakesSection snapshot={quakes} now={props.now} />

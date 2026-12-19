@@ -19,11 +19,13 @@ export function buildBuiltInStatus(root = ROOT): string {
   const nws = read("data/current/nws.json");
   const quakes = read("data/current/usgs-earthquakes.json");
   const water = read("data/current/usgs-water.json");
+  const coast = read("data/current/noaa-coast.json");
   const status = {
     generated: "GENERADO por scripts/live/built-in-status.ts desde data/current. NO EDITAR A MANO.",
     nws: { retrievedAt: nws.retrievedAt, freshness: nws.freshness },
     earthquakes: { retrievedAt: quakes.retrievedAt, freshness: quakes.freshness },
     water: { retrievedAt: water.retrievedAt, freshness: water.sourceFreshness },
+    coast: { retrievedAt: coast.retrievedAt, freshness: coast.sourceFreshness },
   };
   return `${JSON.stringify(status, null, 2)}\n`;
 }

@@ -37,18 +37,21 @@ import {
   isNwsSnapshot,
   isUsgsSnapshot,
   isWaterBundle,
+  isCoastSnapshot,
 } from "../../src/data/pr/liveData.ts";
 import { LIVE_KV } from "../../src/lib/live-kv.ts";
 import { validateWater } from "../water/check.ts";
 import { WATER_OUTPUT, WATER_SERIES_OUTPUT } from "../water/source.ts";
 import { validateNws, validateUsgs } from "./check.ts";
+import { validateCoast } from "../coast/check.ts";
+import { COAST_OUTPUT } from "../coast/source.ts";
 import { kvGet, kvPut, type Fetch, type KvConfig } from "./kv.ts";
 import { NWS_OUTPUT, USGS_OUTPUT } from "./source.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
-export type LiveSource = "nws" | "earthquakes" | "water";
-export const LIVE_SOURCES: LiveSource[] = ["nws", "earthquakes", "water"];
+export type LiveSource = "nws" | "earthquakes" | "water" | "coast";
+export const LIVE_SOURCES: LiveSource[] = ["nws", "earthquakes", "water", "coast"];
 export const statusKey = (source: LiveSource) => `status:${source}`;
 
 export type Outcome = "written" | "not-newer" | "failed";
@@ -140,6 +143,13 @@ export function prepare(
     if (!isUsgsSnapshot(s)) throw new Error("no pasa las comprobaciones de lectura del sitio");
     return { key: LIVE_KEYS.earthquakes, value: JSON.stringify(s), retrievedAt };
   }
+  if (source === "coast") {
+    const s = readJson<Snap>(root, COAST_OUTPUT);
+    const retrievedAt = assertFresh(s, runStartedAt);
+    validateCoast(s as never);
+    if (!isCoastSnapshot(s)) throw new Error("mar: no pasa las comprobaciones de lectura del sitio");
+    return { key: LIVE_KEYS.coast, value: JSON.stringify(s), retrievedAt };
+  }
   const snapshot = readJson<Snap>(root, WATER_OUTPUT);
   const series = readJson<unknown>(root, WATER_SERIES_OUTPUT);
   const retrievedAt = assertFresh(snapshot, runStartedAt);
@@ -160,6 +170,7 @@ export function storedRetrievedAt(source: LiveSource, text: string | null): stri
   }
   if (source === "nws") return isNwsSnapshot(v) ? v.retrievedAt : null;
   if (source === "earthquakes") return isUsgsSnapshot(v) ? v.retrievedAt : null;
+  if (source === "coast") return isCoastSnapshot(v) ? v.retrievedAt : null;
   return isWaterBundle(v) ? v.snapshot.retrievedAt : null;
 }
 
@@ -253,7 +264,7 @@ async function main() {
     throw new Error("--target=preview|production");
   const sources = (arg("sources") ?? "nws,earthquakes").split(",").filter(Boolean) as LiveSource[];
   if (!sources.length || sources.some((s) => !LIVE_SOURCES.includes(s)))
-    throw new Error("--sources=nws,earthquakes,water");
+    throw new Error("--sources=nws,earthquakes,water,coast");
   const token = process.env.CLOUDFLARE_KV_API_TOKEN?.trim();
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const runStartedAt = process.env.RUN_STARTED_AT?.trim();

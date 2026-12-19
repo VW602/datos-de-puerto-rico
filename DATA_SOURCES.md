@@ -447,6 +447,37 @@ Los detalles técnicos están en [data/README.md](data/README.md).
   (24 valores por hora de cada serie). La página carga ambos archivos solo cuando
   hace falta, fuera del paquete inicial.
 
+### Ahora en Puerto Rico › Mar ahora: estaciones de NOAA CO-OPS
+
+- **Fuente:** NOAA, National Ocean Service, Center for Operational
+  Oceanographic Products and Services (CO-OPS), por su API de datos
+  (`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter`) y su API de
+  metadatos (lista de estaciones de nivel de agua). Sin clave. Documentación:
+  <https://api.tidesandcurrents.noaa.gov/api/prod/>.
+- **Estaciones:** las que la lista de metadatos marca con estado PR (13 el 19 de
+  diciembre de 2026). Ese día, cinco publicaron un nivel de agua reciente: San
+  Juan, La Puntilla (`9755371`), Culebra (`9752235`), Esperanza, Vieques
+  (`9752695`), Mayagüez (`9759394`) e Isla de Mona (`9759938`). Las demás
+  responden que no hay MLLW o que no hay datos; se quedan con nivel nulo y la
+  razón de NOAA, nunca 0, y el sitio las nombra como estaciones sin nivel
+  reciente.
+- **Qué se guarda:** el último nivel de agua (pies sobre MLLW) con su hora y la
+  bandera de calidad de NOAA (`q=p` provisional, `q=v` verificado); el pronóstico
+  de pleamares y bajamares de 48 horas desde las 00:00 AST; y en San Juan la
+  temperatura del aire y del agua (°F), el viento (nudos y dirección) y la
+  presión barométrica (mb), cuando NOAA los publica.
+- **Frescura:** la copia se refresca cada 15 minutos, junto con las alertas y los
+  sismos: al día hasta 30 minutos, algo atrasada hasta 60, desactualizada
+  después. Cada lectura, por su propia hora: reciente hasta 1 hora, de hace unas
+  horas hasta 3, después sin lectura reciente.
+- **Fallas:** si falla la lista de estaciones o el nivel de alguna estación por un
+  error de red o del servidor, o si ninguna estación publica nivel, se conserva
+  la última copia buena y se anota el intento. Los pronósticos y el clima son
+  opcionales: si fallan, quedan nulos.
+- **Actualizar:** `npm run data:coast:update`. **Revisar:** `npm run data:coast:check`.
+- **Derechos:** obra del gobierno federal de EE. UU., dominio público; ver
+  [DATA_LICENSES.md](DATA_LICENSES.md).
+
 ---
 
 ## Cómo se añade una fuente nueva

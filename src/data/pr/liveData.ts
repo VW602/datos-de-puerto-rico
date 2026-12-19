@@ -15,6 +15,8 @@ import {
   WATER_FRESHNESS,
   WATER_SCHEMA_VERSION,
 } from "../../../scripts/water/source.ts";
+import { COAST, COAST_FRESHNESS, COAST_SCHEMA_VERSION } from "../../../scripts/coast/source.ts";
+import type { CoastSnapshot } from "./coast";
 import type { NwsSnapshot, UsgsSnapshot } from "./current";
 import type { SeriesFile, WaterSnapshot } from "./water";
 
@@ -24,6 +26,7 @@ export const LIVE_KEYS = {
   earthquakes: "live:earthquakes",
   /** Water snapshot and its 24-hour series, stored together so they always match. */
   water: "live:water",
+  coast: "live:coast",
 } as const;
 
 /** Same-origin routes the page reads; the browser never calls NWS, USGS or GitHub. */
@@ -32,6 +35,7 @@ export const LIVE_ROUTES = {
   earthquakes: "/live/usgs.json",
   water: "/live/water.json",
   waterSeries: "/live/water-series.json",
+  coast: "/live/coast.json",
   status: "/live/status.json",
 } as const;
 
@@ -110,6 +114,15 @@ export function isWaterBundle(v: unknown): v is WaterBundle {
     isWaterSeries(v.series) &&
     v.series.snapshotContentSha256 === v.snapshot.contentSha256 &&
     v.series.retrievedAt === v.snapshot.retrievedAt
+  );
+}
+
+export function isCoastSnapshot(v: unknown): v is CoastSnapshot {
+  return (
+    snapshotBase(v, COAST_SCHEMA_VERSION, COAST.endpoint) &&
+    sameThresholds(v.sourceFreshness, COAST_FRESHNESS) &&
+    Array.isArray(v.data.stations) &&
+    Array.isArray(v.data.weather)
   );
 }
 

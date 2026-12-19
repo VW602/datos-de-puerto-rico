@@ -185,6 +185,20 @@ export const REGISTRY_EN: Record<string, RegistryEnglish> = {
     missingValuePolicy:
       "A measured 0 is 0 (a dry channel with the DRY qualifier, for example). A value USGS does not publish is “no reading”, never 0. A negative value is published as is and flagged for review. If the copy is out of date or USGS did not respond, the site says it cannot confirm current conditions.",
   },
+  "noaa-coops-costa-pr": {
+    es: "1f5c2c6a7465cf01",
+    title: "Coast now: sea level, tides and coastal weather (NOAA CO-OPS stations)",
+    sourceTitle:
+      "NOAA CO-OPS Data API (datagetter): water_level, predictions, air_temperature, water_temperature, wind, air_pressure; Metadata API: stations (type=waterlevels)",
+    reportingPeriod:
+      "Latest water level at each station, high and low tide predictions for the next 48 hours from 00:00 AST and, at San Juan, the latest coastal weather, up to the latest update",
+    attribution:
+      "Source: NOAA, National Ocean Service, Center for Operational Oceanographic Products and Services (CO-OPS). Public domain data; NOAA does not endorse this site. Recent readings are provisional and subject to revision.",
+    methodology:
+      "The stations the CO-OPS metadata list marks with state PR are taken, plus the five known ones if any were missing. For each, the latest water level is requested (water_level, MLLW datum, feet, GMT time), and the time, the published value as text and NOAA's quality flag (q=p provisional, q=v verified) are kept. A station with no recent level (NOAA answers that there is no MLLW or no data) stays with a null level and NOAA's reason, never 0. Tide predictions: high and low tides (predictions, interval=hilo) for 48 hours from 00:00 AST of the day; the site shows the next high tide and the next low tide after the reader's time. Coastal weather at San Juan (9755371): air and water temperature (°F), wind (knots and direction) and barometric pressure (mb). No categories and no flood inferences.",
+    missingValuePolicy:
+      "A level NOAA does not publish is “no reading”, never 0. A level of 0 or below is published as is. If the copy is out of date or NOAA did not respond, the site says it cannot confirm the level right now and shows the last saved copy with its time.",
+  },
   "geometria-municipios": {
     es: "c3d38449b7f14c9f",
     title: "Boundaries of the 78 municipios",

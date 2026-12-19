@@ -78,7 +78,7 @@ export type SourceState = {
 };
 export type LiveStatus = {
   retrievedAt: string | null;
-  sources: { nws: SourceState; earthquakes: SourceState; water: SourceState };
+  sources: { nws: SourceState; earthquakes: SourceState; water: SourceState; coast: SourceState };
 };
 
 const isThresholds = (v: unknown): v is Thresholds =>
@@ -92,8 +92,8 @@ const isSource = (v: unknown): v is SourceState =>
   (typeof (v as SourceState).retrievedAt === "string" || (v as SourceState).retrievedAt === null) &&
   isThresholds((v as SourceState).freshness);
 
-/** The operational status route: three small records, no data values. */
+/** The operational status route: four small records, no data values. */
 export function isLiveStatus(v: unknown): v is Omit<LiveStatus, "retrievedAt"> {
   const sources = (v as { sources?: Record<string, unknown> } | null)?.sources;
-  return Boolean(sources && isSource(sources.nws) && isSource(sources.earthquakes) && isSource(sources.water));
+  return Boolean(sources && isSource(sources.nws) && isSource(sources.earthquakes) && isSource(sources.water) && isSource(sources.coast));
 }

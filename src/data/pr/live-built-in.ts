@@ -9,8 +9,9 @@ import type { Thresholds } from "./currentModel";
 
 export type BuiltInSource = { retrievedAt: string | null; freshness: Thresholds };
 
-export const BUILT_IN_STATUS: { nws: BuiltInSource; earthquakes: BuiltInSource; water: BuiltInSource } = {
+export const BUILT_IN_STATUS: { nws: BuiltInSource; earthquakes: BuiltInSource; water: BuiltInSource; coast: BuiltInSource } = {
   nws: status.nws,
   earthquakes: status.earthquakes,
   water: status.water,
+  coast: status.coast,
 };

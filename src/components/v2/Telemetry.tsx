@@ -6,12 +6,15 @@ import { LIVE_ROUTES, readLiveRoute } from "@/data/pr/liveData";
 import type { Locale } from "@/i18n/locale";
 import { NOW_MESSAGES } from "@/i18n/messages/now";
 import { V2_MESSAGES } from "@/i18n/messages/v2";
+import { COAST_MESSAGES } from "@/i18n/messages/coast";
+import { pagePath } from "@/lib/seo";
 import { checkLive, isLiveStatus, useNow } from "./live";
 
 // Earthquake and water details (their maps and tables) load only when opened.
 const LiveDetails = lazy(() => import("./LiveDetails"));
+const CoastSection = lazy(() => import("./CoastSection"));
 
-type Key = "nws" | "earthquakes" | "water";
+type Key = "nws" | "earthquakes" | "water" | "coast";
 type Status = { retrievedAt: string | null; sources: Record<Key, BuiltInSource> };
 
 const BUILT_IN: Status = { retrievedAt: null, sources: BUILT_IN_STATUS };
@@ -78,11 +81,12 @@ export function TelemetryView({
     ["nws", t.nws],
     ["earthquakes", t.quakes],
     ["water", t.water],
+    ["coast", t.coast],
   ];
 
   return (
     <section aria-label={t.region} className="flex flex-col gap-2">
-      <ul className="chip-scroll -mx-4 flex min-h-11 gap-2 overflow-x-auto px-4">
+      <ul className="grid grid-cols-2 gap-2">
         {pills.map(([key, name]) => {
           const source = sources[key];
           const state = settled && now ? freshnessOf(source.retrievedAt, now, source.freshness) : null;
@@ -105,23 +109,23 @@ export function TelemetryView({
             </>
           );
           return (
-            <li key={key} className="shrink-0">
+            <li key={key} className="min-w-0">
               {detail ? (
                 <button
                   type="button"
                   aria-expanded={open === key}
                   aria-controls={`${id}-${key}`}
                   onClick={() => setOpen(open === key ? null : key)}
-                  className="flex min-h-11 items-center gap-2 rounded-full border border-card-line bg-card px-3.5 text-[13px] shadow-[var(--shadow-card)]"
+                  className="flex h-full min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border border-card-line bg-card px-3 py-1.5 text-left text-[13px] shadow-[var(--shadow-card)]"
                 >
                   {body}
-                  <ChevronDown className={`size-3.5 text-ink-3 ${open === key ? "rotate-180" : ""}`} aria-hidden="true" />
+                  <ChevronDown className={`ml-auto size-3.5 shrink-0 text-ink-3 ${open === key ? "rotate-180" : ""}`} aria-hidden="true" />
                   <span className="sr-only">{open === key ? t.hide : t.details}</span>
                 </button>
               ) : (
                 <a
                   href="#alertas"
-                  className="flex min-h-11 items-center gap-2 rounded-full border border-card-line bg-card px-3.5 text-[13px] shadow-[var(--shadow-card)]"
+                  className="flex h-full min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border border-card-line bg-card px-3 py-1.5 text-left text-[13px] shadow-[var(--shadow-card)]"
                 >
                   {body}
                 </a>
@@ -130,17 +134,25 @@ export function TelemetryView({
           );
         })}
       </ul>
-      {(["earthquakes", "water"] as const).map((key) => (
+      {(["earthquakes", "water", "coast"] as const).map((key) => (
         <div key={key} id={`${id}-${key}`} hidden={open !== key}>
           {open === key && (
             <div className="card px-4 py-2">
               <Suspense fallback={<p className="py-3 text-[14px] text-ink-3">{t.loading}</p>}>
-                <LiveDetails which={key} />
+                {key === "coast" ? <CoastSection /> : <LiveDetails which={key} />}
               </Suspense>
             </div>
           )}
         </div>
       ))}
+      <p className="px-1 text-[12.5px] text-ink-3">
+        <a
+          href={`${pagePath(locale, { kind: "sources" })}#no-mostramos`}
+          className="inline-flex min-h-8 items-center underline decoration-line underline-offset-2 hover:text-ink"
+        >
+          {COAST_MESSAGES[locale].notCarried}
+        </a>
+      </p>
     </section>
   );
 }

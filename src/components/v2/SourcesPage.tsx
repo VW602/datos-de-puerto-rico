@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/locale";
 import { NOW_MESSAGES } from "@/i18n/messages/now";
 import { SOURCE_MESSAGES } from "@/i18n/messages/sources";
 import { V2_MESSAGES } from "@/i18n/messages/v2";
+import { NOT_CARRIED_MESSAGES } from "@/i18n/messages/notCarried";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
@@ -93,8 +94,58 @@ export function SourcesPage({ locale }: { locale: Locale }) {
             </section>
           );
         })}
+
+        <NotCarried locale={locale} />
       </main>
       <SiteFooter locale={locale} />
     </>
+  );
+}
+
+const NOT_CARRIED_ORDER = ["power", "waves", "air", "reservoirs"] as const;
+
+/**
+ * Sources people ask about that are not carried here, why, and where to check
+ * them. Links only: nothing from these sources is fetched or shown.
+ */
+export function NotCarried({ locale }: { locale: Locale }) {
+  const t = NOT_CARRIED_MESSAGES[locale];
+  return (
+    <section aria-labelledby="no-mostramos-titulo" id="no-mostramos" className="card scroll-mt-20 p-5">
+      <h2 id="no-mostramos-titulo" className="display text-[20px] font-bold text-ink">
+        {t.title}
+      </h2>
+      <p className="mt-1 max-w-[68ch] text-[14px] text-ink-2">{t.intro}</p>
+      <ul className="mt-3 grid gap-3 md:grid-cols-2">
+        {NOT_CARRIED_ORDER.map((key) => {
+          const item = t.items[key];
+          return (
+            <li key={key} className="rounded-2xl border border-card-line bg-app p-4">
+              <h3 className="text-[15px] font-bold text-ink">{item.name}</h3>
+              <p className="mt-1 text-[14px] text-ink-2">{item.reason}</p>
+              <p className="mt-2 flex flex-wrap gap-x-4 text-[14px]">
+                {item.links.map((link) =>
+                  link.href.startsWith("/") ? (
+                    <a key={link.href} href={link.href} className="inline-flex min-h-11 items-center font-bold text-blue">
+                      {link.label} →
+                    </a>
+                  ) : (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center font-bold text-blue"
+                    >
+                      {link.label} ↗<span className="sr-only"> {t.external}</span>
+                    </a>
+                  ),
+                )}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
