@@ -197,6 +197,13 @@ export const V2_MESSAGES = defineMessages({
         "Proyecto independiente. No es un sitio del Gobierno de Puerto Rico ni de las agencias que publican los datos.",
       privacy: "Política de privacidad",
       sources: "Fuentes y método",
+      support: {
+        title: "¿Te sirve este sitio?",
+        text: "Si te sirven estos datos y quieres apoyar mi trabajo, te lo agradezco. Es completamente opcional. Gracias por estar aquí.",
+        button: "Apoya mi trabajo",
+        newTab: "por PayPal (se abre en otra pestaña)",
+        note: "Apoyo opcional por PayPal. Tú eliges la cantidad.",
+      },
     },
     notFound: {
       eyebrow: "Error 404",
@@ -405,6 +412,13 @@ export const V2_MESSAGES = defineMessages({
         "An independent project. Not a site of the Government of Puerto Rico or of the agencies that publish the data.",
       privacy: "Privacy policy",
       sources: "Sources and method",
+      support: {
+        title: "Finding this site useful?",
+        text: "If you find this data useful and want to support my work, I appreciate it. It's completely optional. Thanks for being here.",
+        button: "Support my work",
+        newTab: "through PayPal (opens in a new tab)",
+        note: "Optional support via PayPal. You choose the amount.",
+      },
     },
     notFound: {
       eyebrow: "Error 404",

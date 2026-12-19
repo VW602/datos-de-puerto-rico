@@ -2,7 +2,7 @@ import { DIRECTORY } from "@/data/pr/directory";
 import type { Locale } from "@/i18n/locale";
 import { V2_MESSAGES } from "@/i18n/messages/v2";
 import { pagePath } from "@/lib/seo";
-import { PRIVACY_POLICY_URL } from "@/lib/site";
+import { PRIVACY_POLICY_URL, SUPPORT_URL } from "@/lib/site";
 
 /**
  * The footer carries a plain-link directory of the 78 municipio pages, rendered
@@ -47,6 +47,34 @@ export function SiteFooter({ locale, attribution }: { locale: Locale; attributio
             </a>
           </p>
         </div>
+        <section
+          aria-labelledby="apoyo"
+          className="mt-6 flex flex-col gap-4 rounded-[20px] border border-card-line bg-app p-5 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="max-w-xl">
+            <h2 id="apoyo" className="display text-[17px] font-bold text-ink">
+              {t.support.title}
+            </h2>
+            <p className="mt-1 text-[14px] text-ink-2">{t.support.text}</p>
+          </div>
+          <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+            <a
+              href={SUPPORT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue px-5 text-[14px] font-bold text-white hover:bg-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M4 8h12v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8Z" />
+                <path d="M16 9h2a3 3 0 0 1 0 6h-2M3 22h15M7 2v3M11 2v3" />
+              </svg>
+              {t.support.button}
+              <span className="sr-only"> {t.support.newTab}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <small className="text-[12px] text-ink-2">{t.support.note}</small>
+          </div>
+        </section>
       </div>
     </footer>
   );
