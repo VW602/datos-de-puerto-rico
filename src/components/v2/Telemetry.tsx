@@ -86,7 +86,7 @@ export function TelemetryView({
 
   return (
     <section aria-label={t.region} className="flex flex-col gap-2">
-      <ul className="chip-scroll -mx-4 flex min-h-11 gap-2 overflow-x-auto px-4">
+      <ul className="grid grid-cols-2 gap-2">
         {pills.map(([key, name]) => {
           const source = sources[key];
           const state = settled && now ? freshnessOf(source.retrievedAt, now, source.freshness) : null;
@@ -109,23 +109,23 @@ export function TelemetryView({
             </>
           );
           return (
-            <li key={key} className="shrink-0">
+            <li key={key} className="min-w-0">
               {detail ? (
                 <button
                   type="button"
                   aria-expanded={open === key}
                   aria-controls={`${id}-${key}`}
                   onClick={() => setOpen(open === key ? null : key)}
-                  className="flex min-h-11 items-center gap-2 rounded-full border border-card-line bg-card px-3.5 text-[13px] shadow-[var(--shadow-card)]"
+                  className="flex h-full min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border border-card-line bg-card px-3 py-1.5 text-left text-[13px] shadow-[var(--shadow-card)]"
                 >
                   {body}
-                  <ChevronDown className={`size-3.5 text-ink-3 ${open === key ? "rotate-180" : ""}`} aria-hidden="true" />
+                  <ChevronDown className={`ml-auto size-3.5 shrink-0 text-ink-3 ${open === key ? "rotate-180" : ""}`} aria-hidden="true" />
                   <span className="sr-only">{open === key ? t.hide : t.details}</span>
                 </button>
               ) : (
                 <a
                   href="#alertas"
-                  className="flex min-h-11 items-center gap-2 rounded-full border border-card-line bg-card px-3.5 text-[13px] shadow-[var(--shadow-card)]"
+                  className="flex h-full min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border border-card-line bg-card px-3 py-1.5 text-left text-[13px] shadow-[var(--shadow-card)]"
                 >
                   {body}
                 </a>
