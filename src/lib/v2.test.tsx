@@ -337,6 +337,36 @@ describe("crawlable links", () => {
     }
   });
 
+  it("the footer credits the maintainer with the site, GitHub and contact links, in the page's language", () => {
+    for (const [locale, builtBy, website, contact] of [
+      ["es", "Desarrollado por", "Sitio web", "Contacto"],
+      ["en", "Built by", "Website", "Contact"],
+    ] as const) {
+      const html = renderToStaticMarkup(<SiteFooter locale={locale} />);
+      expect(html, locale).toContain(`${builtBy} <span class="font-semibold text-ink">Gabriel Sánchez</span> · TrueNorth242`);
+      const site = /<a href="https:\/\/truenorth242\.com"([^>]*)>(.*?)<\/a>/.exec(html);
+      expect(site, locale).not.toBeNull();
+      expect(site![1]).toContain('target="_blank"');
+      expect(site![1]).toContain('rel="noopener noreferrer"');
+      expect(site![2]).toMatch(new RegExp(`^${website}<span class="sr-only">`));
+      const github = /<a href="https:\/\/github\.com\/VW602"([^>]*)>(.*?)<\/a>/.exec(html);
+      expect(github, locale).not.toBeNull();
+      expect(github![1]).toContain('target="_blank"');
+      expect(github![1]).toContain("noopener noreferrer");
+      expect(github![2]).toMatch(/^GitHub<span class="sr-only">/);
+      // A plain mailto: no subject, body or other parameters.
+      expect(html).toContain(
+        `<a href="mailto:hello@truenorth242.com" class="inline-flex min-h-8 items-center font-semibold text-blue">${contact}: hello@truenorth242.com</a>`,
+      );
+      // The support link, the sources and privacy links and the directory are still there.
+      const sources = locale === "es" ? ">Fuentes y método<" : ">Sources and method<";
+      for (const kept of ["paypal.me/truenorth242", 'id="directorio"', "truenorth242.com/privacy/datos-de-puerto-rico", sources])
+        expect(html, kept).toContain(kept);
+      // The credit is the last line of the page, after the support box.
+      expect(html.indexOf("mailto:")).toBeGreaterThan(html.indexOf("paypal.me"));
+    }
+  });
+
   it("no municipio is a <button>: map shapes, rankings, search results and chips are links", () => {
     for (const file of ["HeroMap", "RankingCard", "SearchBox", "SiteFooter"]) {
       const source = read(`src/components/v2/${file}.tsx`);

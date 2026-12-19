@@ -2,7 +2,7 @@ import { DIRECTORY } from "@/data/pr/directory";
 import type { Locale } from "@/i18n/locale";
 import { V2_MESSAGES } from "@/i18n/messages/v2";
 import { pagePath } from "@/lib/seo";
-import { PRIVACY_POLICY_URL, SUPPORT_URL } from "@/lib/site";
+import { AUTHOR_NAME, CONTACT_EMAIL, GITHUB_URL, PRIVACY_POLICY_URL, STUDIO_NAME, STUDIO_URL, SUPPORT_URL } from "@/lib/site";
 
 /**
  * The footer carries a plain-link directory of the 78 municipio pages, rendered
@@ -75,6 +75,30 @@ export function SiteFooter({ locale, attribution }: { locale: Locale; attributio
             <small className="text-[12px] text-ink-2">{t.support.note}</small>
           </div>
         </section>
+        <div className="mt-6 flex flex-col gap-2 border-t border-line pt-5 text-[13px] text-ink-2 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            {t.credit.builtBy} <span className="font-semibold text-ink">{AUTHOR_NAME}</span> · {STUDIO_NAME}
+          </p>
+          <ul aria-label={t.credit.links} className="flex flex-wrap gap-x-5 gap-y-1">
+            <li>
+              <a href={STUDIO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center font-semibold text-blue">
+                {t.credit.website}
+                <span className="sr-only"> {t.credit.newTab}</span>
+              </a>
+            </li>
+            <li>
+              <a href={GITHUB_URL} target="_blank" rel="me noopener noreferrer" className="inline-flex min-h-8 items-center font-semibold text-blue">
+                {t.credit.github}
+                <span className="sr-only"> {t.credit.newTab}</span>
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-8 items-center font-semibold text-blue">
+                {t.credit.contact}: {CONTACT_EMAIL}
+              </a>
+            </li>
+          </ul>
+        </div>
       </div>
     </footer>
   );
