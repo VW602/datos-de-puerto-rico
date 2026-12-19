@@ -11,4 +11,7 @@ export const SITE_URL = `${SITE_ORIGIN}/`;
 export const SITE_DESCRIPTION = SITE_MESSAGES.es.description;
 
 /** Same privacy policy for both languages; Spanish readers land on its Spanish section. */
+/** Optional support for the maintainer (the same link as on truenorth242.com). */
+export const SUPPORT_URL = "https://paypal.me/truenorth242";
+
 export const PRIVACY_POLICY_URL = "https://truenorth242.com/privacy/datos-de-puerto-rico";

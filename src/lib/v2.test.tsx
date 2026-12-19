@@ -319,6 +319,24 @@ describe("crawlable links", () => {
     }
   });
 
+  it("the footer ends with the optional PayPal support link, in the page's language, in a new tab", () => {
+    for (const [locale, button, title] of [
+      ["es", "Apoya mi trabajo", "¿Te sirve este sitio?"],
+      ["en", "Support my work", "Finding this site useful?"],
+    ] as const) {
+      const html = renderToStaticMarkup(<SiteFooter locale={locale} />);
+      const link = /<a href="https:\/\/paypal\.me\/truenorth242"([^>]*)>(.*?)<\/a>/.exec(html);
+      expect(link, locale).not.toBeNull();
+      expect(link![1]).toContain('target="_blank"');
+      expect(link![1]).toContain('rel="noopener noreferrer"');
+      // The visible label starts the accessible name; the new-tab note is for screen readers.
+      expect(link![2]).toMatch(new RegExp(`</svg>${button}<span class="sr-only">`));
+      expect(html).toContain(`>${title}</h2>`);
+      // It comes after the directory and the footer notes: the end of the page.
+      expect(html.indexOf("paypal.me")).toBeGreaterThan(html.indexOf('id="directorio"'));
+    }
+  });
+
   it("no municipio is a <button>: map shapes, rankings, search results and chips are links", () => {
     for (const file of ["HeroMap", "RankingCard", "SearchBox", "SiteFooter"]) {
       const source = read(`src/components/v2/${file}.tsx`);
