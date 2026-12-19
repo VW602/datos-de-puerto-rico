@@ -32,7 +32,7 @@ export const LOCALE_INFO: Record<
     name: "Español",
   },
   en: {
-    htmlLang: "en",
+    htmlLang: "en-US",
     intl: "en-US",
     ogLocale: "en_US",
     base: "/en/",

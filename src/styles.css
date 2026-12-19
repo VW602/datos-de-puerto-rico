@@ -2,35 +2,69 @@
 @import "tailwindcss";
 
 /*
- * Design tokens: D · Hybrid (Editorial frame, atlas map, civic data tools).
- * Light only in v1. Components use these names, never raw hex values; the map
- * ramp and the no-data hatch live in src/data/scale.ts.
+ * Design tokens: v2 "Precision Civic Bento". Light app surfaces with white
+ * cards, and two high-contrast Obsidian showcase surfaces (the home map card
+ * and the municipio KPI card). Components use these names, never raw hex
+ * values; the map ramps and the no-data hatch live in src/data/scale.ts.
+ *
+ * The older names (bg, surface, fg, muted, accent, …) point at the v2 palette
+ * so the shared panels (provenance, water, earthquakes) read the same.
  */
 @theme {
-  --font-sans: "Source Sans 3", "Source Sans Pro", "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  --color-bg: #f6f3ec;
+  /* App */
+  --color-app: #f4f6fa;
+  --color-card: #ffffff;
+  --color-card-line: rgb(15 23 42 / 0.06);
+  --color-ink: #0f172a;
+  --color-ink-2: #475569;
+  --color-ink-3: #64748b;
+  --color-line: #e2e8f0;
+  --color-chip: #eef2f7;
+
+  /* Obsidian showcase surfaces */
+  --color-obsidian: #0b1120;
+  --color-obsidian-2: #131c31;
+  --color-obsidian-line: rgb(255 255 255 / 0.08);
+  --color-on-dark: #f8fafc;
+  --color-on-dark-2: #94a3b8;
+
+  /* Accents */
+  --color-blue: #2563eb;
+  --color-cyan: #38bdf8;
+  --color-coral: #f43f5e;
+  --color-emerald: #10b981;
+  --color-amber: #f59e0b;
+  /* Text-safe variants (≥ 4.5:1 on white) for words; color is never the only signal. */
+  --color-amber-ink: #92400e;
+  --color-emerald-ink: #047857;
+
+  /* Shared names used by the reused panels */
+  --color-bg: #f4f6fa;
   --color-surface: #ffffff;
-  --color-track: #efebe3;
-  --color-fg: #1a1916;
-  --color-muted: #57534b;
-  --color-divider: #d9d3c7;
-  --color-divider-2: #e6e0d5;
-  --color-accent: #9b2c1f;
-  --color-focus: #1d4ed8;
-  --color-error: #b3261e;
-  --color-warning: #8a5300;
-
-  --color-water: #dce7ea;
-  --color-coast: #5f7a82;
-  --color-sea: #3e5a62;
+  --color-track: #eef2f7;
+  --color-fg: #0f172a;
+  --color-muted: #475569;
+  --color-divider: #e2e8f0;
+  --color-divider-2: #eef2f7;
+  --color-accent: #2563eb;
+  --color-focus: #2563eb;
+  --color-error: #b91c1c;
+  --color-warning: #92400e;
+  --color-water: #dbe7f3;
+  --color-coast: #64748b;
+  --color-sea: #334155;
   --color-below: #d8b75a;
-  --color-nodata: #e9e5dc;
-  --color-nodata-hatch: #7a7468;
-  --color-island: #ddd7cb;
+  --color-nodata: #e2e8f0;
+  --color-nodata-hatch: #64748b;
+  --color-island: #cbd5e1;
 
-  --shadow-float: 0 6px 18px rgb(26 25 22 / 0.18);
+  --radius-card: 22px;
+  --shadow-card: 0 4px 20px rgb(15 23 42 / 0.04);
+  --shadow-float: 0 8px 28px rgb(15 23 42 / 0.16);
 }
 
 @layer base {
@@ -40,8 +74,8 @@
   }
 
   body {
-    background: var(--color-bg);
-    color: var(--color-fg);
+    background: var(--color-app);
+    color: var(--color-ink);
     font-family: var(--font-sans);
     line-height: 1.5;
   }
@@ -52,7 +86,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-focus);
+    outline: 3px solid var(--color-blue);
     outline-offset: 3px;
   }
 
@@ -71,6 +105,75 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Headings and hero numbers: tight display tracking. */
+.display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bento card: white, soft line and shadow. */
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-card-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+/* Obsidian showcase card with its faint top-right glow. */
+.obsidian {
+  position: relative;
+  isolation: isolate;
+  background: var(--color-obsidian);
+  border: 1px solid var(--color-obsidian-line);
+  border-radius: var(--radius-card);
+  color: var(--color-on-dark);
+  overflow: hidden;
+}
+
+.obsidian::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 100% 0%, rgb(37 99 235 / 0.2) 0%, rgb(37 99 235 / 0) 55%);
+}
+
+/* Glass tile and dock on the Obsidian surfaces. */
+.glass {
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* Frosted top bar. */
+.frost {
+  background: rgb(244 246 250 / 0.84);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  backdrop-filter: saturate(160%) blur(14px);
+}
+
+/* Mono period and source pill. */
+/* 12px: the period pills are a large share of a municipio page's text, and stay legible. */
+.pill-mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+/* Horizontal pill rows scroll sideways on phones without a visible bar. */
+.chip-scroll {
+  scrollbar-width: none;
+}
+
+.chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 /* ------------------------------------------------------------------ map */
 
 .map-svg {
@@ -79,39 +182,22 @@
   -webkit-user-select: none;
 }
 
-.map-svg:focus-visible {
-  outline: none;
-}
-
-.map-pan {
-  cursor: grab;
-  touch-action: none;
-}
-
-.map-pan:active {
-  cursor: grabbing;
-}
-
-/* Coastline: drawn under the land, so only its outer half shows against the water. */
-.map-coast {
-  fill: none;
-  stroke: var(--color-coast);
-  stroke-width: 2.8px;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-  pointer-events: none;
-}
-
-/* White municipio borders also trace the shoreline, so the coast reads even on the darkest class. */
+/* Municipio borders on the dark map: thin lines in the card color, so every class keeps its edge. */
 .map-municipio {
-  stroke: #ffffff;
+  stroke: var(--color-obsidian);
   stroke-width: 0.7px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
-.map-interactive .map-municipio {
-  cursor: pointer;
+.map-link:focus-visible {
+  outline: none;
+}
+
+.map-link:focus-visible .map-municipio,
+.map-link:hover .map-municipio {
+  stroke: var(--color-on-dark);
+  stroke-width: 1.6px;
 }
 
 .map-outline {
@@ -121,62 +207,73 @@
   pointer-events: none;
 }
 
-/* Hover: thin dark line, no halo. */
-.map-hover {
-  stroke: var(--color-fg);
-  stroke-width: 1.6px;
-}
-
-/* Selected: solid dark line over a white halo. Visible on every fill without color. */
-.map-selected-halo {
-  stroke: #ffffff;
-  stroke-width: 7px;
+/* Selected: crisp white line over a cyan glow. Visible on every fill without color. */
+.map-selected-glow {
+  stroke: var(--color-cyan);
+  stroke-width: 5px;
+  stroke-opacity: 0.5;
 }
 
 .map-selected {
-  stroke: var(--color-fg);
-  stroke-width: 3.2px;
-}
-
-/* Keyboard focus: dashed line over a white halo. Never solid, so it never reads as "selected". */
-.map-focus-halo {
   stroke: #ffffff;
-  stroke-width: 6px;
+  stroke-width: 1.8px;
 }
 
-.map-focus {
-  stroke: var(--color-focus);
-  stroke-width: 3px;
-  stroke-dasharray: 7 4;
+/* The live dot breathes, unless the reader asked for less motion. */
+@keyframes live-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(16 185 129 / 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgb(16 185 129 / 0);
+  }
 }
 
-.map-sea-label {
-  fill: var(--color-sea);
-  font-family: var(--font-sans);
-  font-style: italic;
-  pointer-events: none;
-}
-
-.map-place-label {
-  fill: var(--color-fg);
-  stroke: #ffffff;
-  stroke-width: 3px;
-  paint-order: stroke;
-  stroke-linejoin: round;
-  font-family: var(--font-sans);
-  pointer-events: none;
-}
-
-.chip-scroll {
-  scrollbar-width: none;
-}
-
-.chip-scroll::-webkit-scrollbar {
-  display: none;
+.live-dot {
+  animation: live-pulse 2.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
   }
+}
+
+/* ------------------------------------------------- provenance drawer */
+
+/*
+ * The "¿De dónde sale este dato?" panel is the site's original source panel,
+ * rendered on the server. Inside the compact drawer its type is scaled down;
+ * its content and structure stay as they are.
+ */
+.provenance :is(h2, h3) {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.provenance p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.provenance > div {
+  row-gap: 1rem;
+}
+
+.provenance dl {
+  font-size: 13px;
+}
+
+.provenance a[class*="border-fg"] {
+  min-height: 2.75rem;
+  border-radius: 9999px;
+  border-color: var(--color-blue);
+  color: var(--color-blue);
+  font-size: 14px;
 }

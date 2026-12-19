@@ -11,7 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EnRouteRouteImport } from './routes/en/route'
+import { Route as FuentesRouteImport } from './routes/fuentes'
 import { Route as EnIndexRouteImport } from './routes/en/index'
+import { Route as EnSourcesRouteImport } from './routes/en/sources'
+import { Route as MunicipioSlugRouteImport } from './routes/municipio.$slug'
+import { Route as EnMunicipalitySlugRouteImport } from './routes/en/municipality.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -23,38 +27,93 @@ const EnRouteRoute = EnRouteRouteImport.update({
   path: '/en',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FuentesRoute = FuentesRouteImport.update({
+  id: '/fuentes',
+  path: '/fuentes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnIndexRoute = EnIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => EnRouteRoute,
+} as any)
+const EnSourcesRoute = EnSourcesRouteImport.update({
+  id: '/sources',
+  path: '/sources',
+  getParentRoute: () => EnRouteRoute,
+} as any)
+const MunicipioSlugRoute = MunicipioSlugRouteImport.update({
+  id: '/municipio/$slug',
+  path: '/municipio/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnMunicipalitySlugRoute = EnMunicipalitySlugRouteImport.update({
+  id: '/municipality/$slug',
+  path: '/municipality/$slug',
   getParentRoute: () => EnRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/en': typeof EnRouteRouteWithChildren
+  '/fuentes': typeof FuentesRoute
+  '/en/sources': typeof EnSourcesRoute
+  '/municipio/$slug': typeof MunicipioSlugRoute
   '/en/': typeof EnIndexRoute
+  '/en/municipality/$slug': typeof EnMunicipalitySlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/fuentes': typeof FuentesRoute
+  '/en/sources': typeof EnSourcesRoute
+  '/municipio/$slug': typeof MunicipioSlugRoute
   '/en': typeof EnIndexRoute
+  '/en/municipality/$slug': typeof EnMunicipalitySlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/en': typeof EnRouteRouteWithChildren
+  '/fuentes': typeof FuentesRoute
+  '/en/sources': typeof EnSourcesRoute
+  '/municipio/$slug': typeof MunicipioSlugRoute
   '/en/': typeof EnIndexRoute
+  '/en/municipality/$slug': typeof EnMunicipalitySlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/en' | '/en/'
+  fullPaths:
+    | '/'
+    | '/en'
+    | '/fuentes'
+    | '/en/sources'
+    | '/municipio/$slug'
+    | '/en/'
+    | '/en/municipality/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/en'
-  id: '__root__' | '/' | '/en' | '/en/'
+  to:
+    | '/'
+    | '/fuentes'
+    | '/en/sources'
+    | '/municipio/$slug'
+    | '/en'
+    | '/en/municipality/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/en'
+    | '/fuentes'
+    | '/en/sources'
+    | '/municipio/$slug'
+    | '/en/'
+    | '/en/municipality/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EnRouteRoute: typeof EnRouteRouteWithChildren
+  FuentesRoute: typeof FuentesRoute
+  MunicipioSlugRoute: typeof MunicipioSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -73,6 +132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fuentes': {
+      id: '/fuentes'
+      path: '/fuentes'
+      fullPath: '/fuentes'
+      preLoaderRoute: typeof FuentesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/': {
       id: '/en/'
       path: '/'
@@ -80,15 +146,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnIndexRouteImport
       parentRoute: typeof EnRouteRoute
     }
+    '/en/sources': {
+      id: '/en/sources'
+      path: '/sources'
+      fullPath: '/en/sources'
+      preLoaderRoute: typeof EnSourcesRouteImport
+      parentRoute: typeof EnRouteRoute
+    }
+    '/municipio/$slug': {
+      id: '/municipio/$slug'
+      path: '/municipio/$slug'
+      fullPath: '/municipio/$slug'
+      preLoaderRoute: typeof MunicipioSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/municipality/$slug': {
+      id: '/en/municipality/$slug'
+      path: '/municipality/$slug'
+      fullPath: '/en/municipality/$slug'
+      preLoaderRoute: typeof EnMunicipalitySlugRouteImport
+      parentRoute: typeof EnRouteRoute
+    }
   }
 }
 
 interface EnRouteRouteChildren {
+  EnSourcesRoute: typeof EnSourcesRoute
   EnIndexRoute: typeof EnIndexRoute
+  EnMunicipalitySlugRoute: typeof EnMunicipalitySlugRoute
 }
 
 const EnRouteRouteChildren: EnRouteRouteChildren = {
+  EnSourcesRoute: EnSourcesRoute,
   EnIndexRoute: EnIndexRoute,
+  EnMunicipalitySlugRoute: EnMunicipalitySlugRoute,
 }
 
 const EnRouteRouteWithChildren =
@@ -97,6 +188,8 @@ const EnRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EnRouteRoute: EnRouteRouteWithChildren,
+  FuentesRoute: FuentesRoute,
+  MunicipioSlugRoute: MunicipioSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

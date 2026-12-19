@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PuertoRicoApp } from "@/components/explorer/PuertoRicoApp";
+import { HomePage } from "@/components/v2/HomePage";
+import { ProfilePage } from "@/components/v2/ProfilePage";
+import { SourcesPage } from "@/components/v2/SourcesPage";
 import { AppErrorComponent } from "@/lib/error-component";
 import { NotFoundPage } from "@/lib/not-found";
 import { SECURITY_HEADERS } from "@/lib/security-headers";
@@ -12,6 +14,10 @@ import { Route as RootRoute } from "@/routes/__root";
 import { Route as SpanishRoute } from "@/routes/index";
 import { FRESHNESS } from "../../../scripts/live/source.ts";
 import { freshness } from "./currentModel";
+import { homeView, profileView } from "./views";
+
+const HOME = homeView();
+const PROFILE = profileView("72065")!;
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -26,7 +32,7 @@ type Link = { rel: string; href: string };
 type Head = { meta: Meta[]; links: Link[] };
 // The page's head is the root's shared tags plus the Spanish page's own (later tags win, as in HeadContent).
 const rootHead = RootRoute.options.head!({} as never) as Head;
-const spanishHead = SpanishRoute.options.head!({} as never) as Head;
+const spanishHead = SpanishRoute.options.head!({ loaderData: HOME } as never) as Head;
 const head: Head = {
   meta: [...rootHead.meta, ...spanishHead.meta],
   links: [...rootHead.links, ...spanishHead.links],
@@ -79,10 +85,13 @@ describe("public name, URL and metadata", () => {
     expect(png.length).toBeLessThan(100_000);
   });
 
-  it("the header shows the public name as the page's only h1", () => {
-    const html = renderToStaticMarkup(<PuertoRicoApp />);
+  it("the home page has the public name as its only h1; a municipio page, the municipio's name", () => {
+    const html = renderToStaticMarkup(<HomePage locale="es" view={HOME} />);
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(html).toMatch(new RegExp(`<h1 [^>]*>${SITE_NAME}</h1>`));
+    const profile = renderToStaticMarkup(<ProfilePage locale="es" view={PROFILE} />);
+    expect(profile.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(profile).toMatch(/<h1 [^>]*>Hatillo<\/h1>/);
   });
 });
 
@@ -100,9 +109,11 @@ describe("Spanish 404", () => {
   it("says the page was not found and links home, with no stack details", () => {
     const html = renderToStaticMarkup(<NotFoundPage />);
     const t = text(html);
-    expect(html).toMatch(/<h1 [^>]*>Página no encontrada<\/h1>/);
-    expect(html).toMatch(/<a href="\/"[^>]*>Volver al inicio<\/a>/);
-    expect(t).toContain(SITE_NAME);
+    expect(html).toMatch(/<h1 [^>]*>No encontramos esa página<\/h1>/);
+    expect(html).toMatch(/<a href="\/"[^>]*>Volver al mapa<\/a>/);
+    expect(html).toContain(SITE_NAME);
+    // It offers a municipio search.
+    expect(html).toContain('type="search"');
     expect(t).not.toMatch(/Not Found|TanStack|Nitro|React|Vite|Cannot find/i);
   });
 
@@ -246,29 +257,32 @@ function headings(html: string) {
 }
 
 describe("heading order and responsive duplicates", () => {
-  const html = renderToStaticMarkup(<PuertoRicoApp />);
-  const list = headings(html);
+  const pages = {
+    home: renderToStaticMarkup(<HomePage locale="es" view={HOME} />),
+    profile: renderToStaticMarkup(<ProfilePage locale="es" view={PROFILE} />),
+    sources: renderToStaticMarkup(<SourcesPage locale="es" />),
+  };
 
   it("the h1 comes first and no heading skips a level on the way down", () => {
-    expect(list[0]).toMatchObject({ level: 1, text: SITE_NAME });
-    for (let i = 1; i < list.length; i++)
-      expect(list[i]!.level, list[i]!.text).toBeLessThanOrEqual(list[i - 1]!.level + 1);
-    const ahora = list.findIndex((h) => h.text === "Ahora en Puerto Rico");
-    expect(list[ahora]!.level).toBe(2);
+    for (const [name, html] of Object.entries(pages)) {
+      const list = headings(html);
+      expect(list[0]!.level, name).toBe(1);
+      for (let i = 1; i < list.length; i++)
+        expect(list[i]!.level, `${name}: ${list[i]!.text}`).toBeLessThanOrEqual(list[i - 1]!.level + 1);
+    }
+    expect(headings(pages.home)[0]).toMatchObject({ level: 1, text: SITE_NAME });
   });
 
-  it("the desktop and mobile 'Los 78' headings never show at the same width", () => {
-    const los78 = list.filter((h) => h.text === "Los 78, de mayor a menor");
-    expect(los78.length).toBeGreaterThanOrEqual(1);
-    const desktopOnly = (h: (typeof los78)[number]) =>
-      h.ancestors.some((c) => /(^| )hidden( |$)/.test(c) && /(^| )md:block( |$)/.test(c));
-    const mobileOnly = (h: (typeof los78)[number]) =>
-      h.ancestors.some((c) => /(^| )md:hidden( |$)/.test(c));
-    // Each copy is hidden (display: none, so also hidden from assistive technology) at one side
-    // of the md breakpoint, and the two sides are never the same copy.
-    for (const h of los78) expect(desktopOnly(h) !== mobileOnly(h)).toBe(true);
-    expect(los78.filter(desktopOnly).length).toBeLessThanOrEqual(1);
-    expect(los78.filter(mobileOnly).length).toBeLessThanOrEqual(1);
+  it("no heading is drawn twice for desktop and phone: one layout reflows instead", () => {
+    for (const [name, html] of Object.entries(pages)) {
+      const list = headings(html);
+      const hiddenAtOneSide = list.filter((h) =>
+        h.ancestors.some((c) => /(^| )md:hidden( |$)/.test(c) || (/(^| )hidden( |$)/.test(c) && /(^| )md:block( |$)/.test(c))),
+      );
+      expect(hiddenAtOneSide, name).toEqual([]);
+    }
+    // One ranking on the home page (the footer directory is a separate list of links).
+    expect(headings(pages.home).filter((h) => h.text === "Los 78 municipios")).toHaveLength(2);
   });
 });
 

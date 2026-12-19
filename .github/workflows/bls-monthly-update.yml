@@ -1,0 +1,153 @@
+# BLS LAUS monthly update (review pull request).
+#
+# Runs on the 2nd and 4th Tuesday of each month, or by hand. It fetches LAUS,
+# regenerates, checks and tests, and opens or updates ONE pull request from
+# the branch data/bls-monthly. It never touches main, never merges and never
+# deploys: review the pull request and merge it yourself.
+#
+# Fail-safe: when BLS has no month newer than the one published, or the BLS
+# API fails, the run ends with no changes (nothing is committed or pushed) and
+# says why in the run summary. The existing pull request, if any, is left as is.
+#
+# GitHub cron has no "nth weekday", so the schedule fires every Tuesday and the
+# first job lets only days 8–14 (2nd Tuesday) and 22–28 (4th Tuesday) through.
+# The update job runs in the slow-data environment, so it waits for the
+# maintainer's approval like every other workflow that can push.
+name: BLS monthly update (review PR)
+
+on:
+  schedule:
+    - cron: "30 14 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bls-monthly-update
+  cancel-in-progress: false
+
+jobs:
+  when:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.day.outputs.run }}
+    steps:
+      - id: day
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          day=$(date -u +%-d)
+          if [ "$EVENT" != "schedule" ] || { [ "$day" -ge 8 ] && [ "$day" -le 14 ]; } || { [ "$day" -ge 22 ] && [ "$day" -le 28 ]; }; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Day $day is not the 2nd or 4th Tuesday: nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  update:
+    needs: when
+    if: needs.when.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # Requires the maintainer's approval: it can push the review branch.
+    environment: slow-data
+    permissions:
+      contents: write # push data/bls-monthly only
+      pull-requests: write # open or update its single pull request
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+
+      - name: Published month
+        id: before
+        run: echo "latest=$(node -p 'require("./data/generated/bls-laus.json").latest')" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch BLS LAUS
+        id: fetch
+        env:
+          BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+        run: |
+          # update.ts writes nothing unless every batch arrived, so a failure leaves the tree clean.
+          if npm run data:bls:update; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The BLS API request failed; nothing changes this run."
+            echo "BLS API request failed: no changes, nothing pushed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Regenerate
+        if: steps.fetch.outputs.ok == 'true'
+        run: npm run data:bls:generate -- --allow-changes
+
+      - name: New month?
+        id: month
+        if: steps.fetch.outputs.ok == 'true'
+        env:
+          BEFORE: ${{ steps.before.outputs.latest }}
+        run: |
+          after=$(node -p 'require("./data/generated/bls-laus.json").latest')
+          echo "latest=$after" >> "$GITHUB_OUTPUT"
+          if [ "$after" = "$BEFORE" ]; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "BLS has no month after $BEFORE yet: no changes, nothing pushed." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+            echo "New LAUS month: $BEFORE → $after." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Registry, facts and sitemap
+        if: steps.month.outputs.new == 'true'
+        run: npm run data:registry:generate
+      - name: Check
+        if: steps.month.outputs.new == 'true'
+        run: npm run check
+
+      - name: Open or update the review pull request
+        if: steps.month.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.month.outputs.latest }}
+        run: |
+          branch="data/bls-monthly"
+          # Raw API responses outside data/raw/bls stay out of git.
+          if git status --porcelain --untracked-files=all | grep -E '\.cache/|data/raw/(fema|usaspending)/'; then
+            echo "Unexpected files in the working tree" >&2; exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          tree=$(git write-tree)
+          main=$(git rev-parse HEAD)
+          # One branch, never rewritten: when it exists, the new commit has its tip and
+          # main as parents and this run's tree, so the pull request shows exactly
+          # main → this update, and pushing is a fast-forward.
+          if git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch" 2>/dev/null; then
+            commit=$(git commit-tree "$tree" -p "origin/$branch" -p "$main" -m "data: BLS LAUS through $LATEST")
+          else
+            commit=$(git commit-tree "$tree" -p "$main" -m "data: BLS LAUS through $LATEST")
+          fi
+          git push origin "${commit}:refs/heads/${branch}"
+
+          title="data: BLS LAUS through $LATEST"
+          body=$(printf '%s\n\n%s\n%s\n\n%s\n' \
+            "Automatic BLS LAUS update (run ${GITHUB_RUN_ID}), checked with \`npm run check\`." \
+            "- Latest month: $LATEST" \
+            "- Steps: data:bls:update → data:bls:generate --allow-changes → data:registry:generate → check" \
+            "Review the diff before merging. This pull request is never merged automatically.")
+          number=$(gh pr list --head "$branch" --base main --state open --json number --jq '.[].number' | head -n 1)
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body "$body"
+            echo "Updated pull request #$number." >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh pr create --head "$branch" --base main --title "$title" --body "$body"
+            echo "Opened a pull request from $branch." >> "$GITHUB_STEP_SUMMARY"
+          fi

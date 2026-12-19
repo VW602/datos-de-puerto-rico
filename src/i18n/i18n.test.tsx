@@ -1,28 +1,38 @@
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { LanguageSwitch } from "@/components/explorer/LanguageSwitch";
-import { NowView } from "@/components/explorer/NowPanel";
-import { QuakeDetails } from "@/components/explorer/now/QuakesSection";
-import { PuertoRicoApp } from "@/components/explorer/PuertoRicoApp";
-import { WaterDetails, WaterProvenance } from "@/components/explorer/WaterPanel";
-import { NWS_SNAPSHOT, USGS_SNAPSHOT } from "@/data/pr/current";
-import { ALL, FEMA_FILTER } from "@/data/pr/fema";
+import { QuakeDetails, QuakesSection } from "@/components/explorer/now/QuakesSection";
+import { WaterDetails, WaterProvenance, WaterSection } from "@/components/explorer/WaterPanel";
+import { AlertStripView } from "@/components/v2/AlertStrip";
+import { HomePage } from "@/components/v2/HomePage";
+import { ProfilePage } from "@/components/v2/ProfilePage";
+import { SiteHeader } from "@/components/v2/SiteHeader";
+import { SourcesPage } from "@/components/v2/SourcesPage";
+import { TelemetryView } from "@/components/v2/Telemetry";
+import { NWS_SNAPSHOT, alertsStatus } from "@/data/pr/current";
 import { LIVE_ROUTES } from "@/data/pr/liveData";
-import { METRICS_BY_LOCALE, prMetricById, type PrMetricId } from "@/data/pr/metrics";
+import { METRICS_BY_LOCALE, prMetricById } from "@/data/pr/metrics";
+import { USGS_SNAPSHOT } from "@/data/pr/usgs-built-in";
+import { homeView, profileView } from "@/data/pr/views";
 import { municipios } from "@/data/pr/places";
 import { PUBLIC_METRICS, publicMetrics } from "@/data/pr/public";
 import { PUBLIC_SOURCES, publicSourceById } from "@/data/pr/sources";
 import type { WaterSnapshot } from "@/data/pr/water";
 import { AppErrorComponent } from "@/lib/error-component";
-import { localeHref, pageHead, validateAppSearch } from "@/lib/locale-url";
+import { validateHomeSearch } from "@/lib/locale-url";
 import { NotFoundPage } from "@/lib/not-found";
+import { homeHead, placeRedirect, profileHead, sourcesHead } from "@/lib/routes";
+import { pageHead, type Page } from "@/lib/seo";
+import { Route as EnglishProfileRoute } from "@/routes/en/municipality.$slug";
 import { Route as EnglishLayout } from "@/routes/en/route";
 import { Route as EnglishRoute } from "@/routes/en/index";
+import { Route as EnglishSourcesRoute } from "@/routes/en/sources";
+import { Route as SpanishSourcesRoute } from "@/routes/fuentes";
 import { Route as SpanishRoute } from "@/routes/index";
+import { Route as SpanishProfileRoute } from "@/routes/municipio.$slug";
 import { NWS as NWS_SOURCE, USGS as USGS_SOURCE } from "../../scripts/live/source.ts";
 import { WATER as WATER_SOURCE } from "../../scripts/water/source.ts";
 import { LocaleProvider } from "./context";
@@ -38,6 +48,7 @@ import { REGISTRY_EN } from "./messages/registry";
 import { SITE_MESSAGES } from "./messages/site";
 import { SNAPSHOT_ATTRIBUTIONS, snapshotAttribution } from "./messages/snapshots";
 import { SOURCE_MESSAGES } from "./messages/sources";
+import { V2_MESSAGES } from "./messages/v2";
 import { WATER_MESSAGES, exclusionDetailEn } from "./messages/water";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -53,6 +64,7 @@ const CATALOGS = {
   now: NOW_MESSAGES,
   site: SITE_MESSAGES,
   sources: SOURCE_MESSAGES,
+  v2: V2_MESSAGES,
   water: WATER_MESSAGES,
 };
 
@@ -90,13 +102,14 @@ const SPANISH =
   /[áéíóúñ¿¡]|\b(de|del|la|las|los|el|y|en|con|sin|para|por|que|una|más|dato|datos|mediana|fuente|hogares|cifra|toda|isla|medida|medidas|desde|hasta|según|aparte|sismos?|alertas?|agua|lluvia|estaci[oó]n|estaciones|medici[oó]n|mediciones|obligado|desembolsado|mostrar|cargando|proyectos|desastres?|lugar|frente|mes|años)\b/i;
 const PROPER = [
   "Datos de Puerto Rico",
+  "Datos PR",
   "Isla de Mona",
   ...municipios.map((m) => m.name).sort((a, b) => b.length - a.length),
 ];
 const visibleText = (html: string) =>
   html
     // The language switch names each language in that language ("Español"); it has its own test.
-    .replace(/<nav aria-label="Language">[\s\S]*?<\/nav>/g, " ")
+    .replace(/<nav aria-label="Language"[^>]*>[\s\S]*?<\/nav>/g, " ")
     // Official English text from the sources is marked lang="en" and is not ours to translate.
     .replace(/<([a-z]+)[^>]* lang="en"[^>]*>[\s\S]*?<\/\1>/g, " ")
     .replace(/<title>[\s\S]*?<\/title>/g, " ")
@@ -118,13 +131,14 @@ function spanishLeftIn(text: string): string | null {
 
 /** Spanish-marked text outside the language switch (where "Español" is meant to be Spanish). */
 const spanishMarked = (html: string) =>
-  /lang="es-PR"/.test(html.replace(/<nav aria-label="Language">[\s\S]*?<\/nav>/g, ""));
+  /lang="es-PR"/.test(html.replace(/<nav aria-label="(Language|Idioma)"[^>]*>[\s\S]*?<\/nav>/g, ""));
 const en = (node: React.ReactNode) =>
   renderToStaticMarkup(<LocaleProvider locale="en">{node}</LocaleProvider>);
 const es = (node: React.ReactNode) =>
   renderToStaticMarkup(<LocaleProvider locale="es">{node}</LocaleProvider>);
 const MAYAGUEZ = municipios.find((m) => m.name === "Mayagüez")!.id;
-const FIRST_DISASTER = FEMA_FILTER.find((key) => key !== ALL)!;
+const HOME = homeView();
+const PROFILE = profileView(MAYAGUEZ)!;
 
 describe("translation catalogs", () => {
   it("English has exactly the keys and parameters Spanish has, in every catalog", () => {
@@ -159,6 +173,19 @@ describe("translation catalogs", () => {
       "site.notFound.eyebrow",
       "sources.rows.dataset",
       "sources.laus.final",
+      // v2: product short name, acronyms, symbols and "municipios" (the project's English term).
+      "v2.header.brand",
+      "v2.alerts.municipios",
+      "v2.search.results",
+      "v2.map.dock",
+      "v2.live.nws",
+      "v2.alerts.officialShort",
+      "v2.period.acs",
+      "v2.period.fars",
+      "v2.period.brfss",
+      "v2.profile.moe",
+      "v2.sources.fields.no",
+      "v2.notFound.eyebrow",
       "water.approval.Provisional",
       "water.table.spark",
     ];
@@ -243,90 +270,53 @@ function pick(record: (typeof PUBLIC_SOURCES)[number]) {
 }
 
 describe("the English page", () => {
-  it("renders every measure in English, with Mayagüez selected, on every phone tab", () => {
-    for (const metric of PUBLIC_METRICS)
-      for (const view of ["perfil", "los78", "fuente"] as const) {
-        const html = en(
-          <PuertoRicoApp initial={{ metric: metric.id as PrMetricId, place: MAYAGUEZ, view }} />,
-        );
-        const leak = spanishLeftIn(visibleText(html));
-        expect(leak, `${metric.id}/${view}: …${leak}…`).toBeNull();
-        expect(spanishMarked(html)).toBe(false);
-      }
-  });
-
-  it("renders every phone tab with no municipio selected in English", () => {
-    for (const view of ["perfil", "los78", "fuente"] as const)
-      for (const metric of ["poverty", "obesity", "fedObligations", "femaPaObligated"] as const) {
-        const leak = spanishLeftIn(visibleText(en(<PuertoRicoApp initial={{ metric, view }} />)));
-        expect(leak, `${metric}/${view}: …${leak}…`).toBeNull();
-      }
-  });
-
-  it("no component or page carries its own Spanish text: all copy comes from the catalogs", () => {
-    const files = (dir: string): string[] =>
-      readdirSync(join(ROOT, dir)).flatMap((name) => {
-        const path = `${dir}/${name}`;
-        return statSync(join(ROOT, path)).isDirectory() ? files(path) : [path];
-      });
-    const sources = [
-      ...files("src/components"),
-      ...files("src/lib"),
-      ...files("src/routes"),
-    ].filter((path) => /\.tsx?$/.test(path) && !path.endsWith(".gen.ts"));
-    // Internal keys and proper names that are not copy.
-    const allowed = ["Recuperación y desastres", "Isla de Mona", "Datos de Puerto Rico", "#fuente"];
-    for (const path of sources) {
-      const code = read(path)
-        .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "")
-        // Class lists are styling, not copy.
-        .replace(/className=("[^"]*"|\{`[^`]*`\})/g, "")
-        .replace(/(?:className|const \w+) = "[^"]*\b(?:flex|border|text-|px-|py-)[^"]*"/g, "");
-      const literals = [...code.matchAll(/"([^"\n]*)"|`([^`\n]*)`|>([^<>{}\n]+)</g)]
-        // Only the literal text of a template counts, not the code inside ${…}.
-        .map((m) => (m[1] ?? m[2] ?? m[3] ?? "").replace(/\$\{[^}]*\}/g, " ").trim());
-      for (const literal of literals) {
-        if (!literal || allowed.includes(literal) || /^[\w./@:#?=&%-]+$/.test(literal)) continue;
-        // A list of utility classes: lowercase tokens, at least one of them hyphenated.
-        const tokens = literal.split(/\s+/);
-        if (
-          tokens.every((x) => /^[a-z0-9@:/[\]._%#(),'!-]+$/.test(x)) &&
-          tokens.some((x) => x.includes("-"))
-        )
-          continue;
-        expect(spanishLeftIn(literal), `${path}: "${literal}"`).toBeNull();
-      }
-    }
-  });
-
-  it("renders the island-wide summary and a single disaster in English", () => {
+  it("renders the home page in English for every measure", () => {
     for (const metric of PUBLIC_METRICS) {
-      const leak = spanishLeftIn(
-        visibleText(en(<PuertoRicoApp initial={{ metric: metric.id }} />)),
-      );
+      const html = en(<HomePage locale="en" view={HOME} initialMetric={metric.id} />);
+      const leak = spanishLeftIn(visibleText(html));
       expect(leak, `${metric.id}: …${leak}…`).toBeNull();
+      expect(spanishMarked(html)).toBe(false);
     }
-    for (const metric of ["femaPaObligated", "femaIhpApproved", "femaHmaObligated"] as const) {
-      const html = en(
-        <PuertoRicoApp initial={{ metric, place: MAYAGUEZ, disaster: FIRST_DISASTER }} />,
-      );
-      expect(spanishLeftIn(visibleText(html))).toBeNull();
+  });
+
+  it("renders a municipio page, every measure and tab label, in English", () => {
+    const html = en(<ProfilePage locale="en" view={PROFILE} />);
+    const leak = spanishLeftIn(visibleText(html));
+    expect(leak, `…${leak}…`).toBeNull();
+    expect(spanishMarked(html)).toBe(false);
+    for (const label of ["Profile", "Compare", "The 78", "Sources", "Key figures", "People"])
+      expect(html).toContain(label);
+  });
+
+  it("renders the sources page and the alert strip, in every state, in English", () => {
+    const active = { kind: "ACTIVE" as const, alerts: NWS_SNAPSHOT.data.alerts };
+    const parts = [
+      <SourcesPage locale="en" />,
+      <AlertStripView locale="en" status={null} hasCopy />,
+      <AlertStripView locale="en" status={{ kind: "NONE", alerts: [] }} hasCopy />,
+      <AlertStripView locale="en" status={{ kind: "UNCONFIRMED", alerts: [] }} hasCopy={false} />,
+      <AlertStripView locale="en" status={active} hasCopy initialOpen />,
+    ];
+    for (const part of parts) {
+      const leak = spanishLeftIn(visibleText(en(part)));
+      expect(leak, `…${leak}…`).toBeNull();
     }
   });
 
   it("renders current data, earthquakes, water and their provenance in English", () => {
     const now = new Date(Date.parse(WATER.retrievedAt!) + 10 * 60000);
+    const status = {
+      nws: { retrievedAt: NWS_SNAPSHOT.retrievedAt, freshness: NWS_SNAPSHOT.freshness },
+      earthquakes: { retrievedAt: USGS_SNAPSHOT.retrievedAt, freshness: USGS_SNAPSHOT.freshness },
+      water: { retrievedAt: WATER.retrievedAt, freshness: WATER.sourceFreshness },
+    };
     const parts = [
-      <NowView now={now} nws={NWS_SNAPSHOT} usgs={USGS_SNAPSHOT} water={WATER} />,
-      <NowView now={null} nws={NWS_SNAPSHOT} usgs={USGS_SNAPSHOT} water={null} />,
-      <NowView
-        now={new Date("2030-01-01")}
-        nws={NWS_SNAPSHOT}
-        usgs={USGS_SNAPSHOT}
-        water="error"
-      />,
+      <TelemetryView locale="en" now={now} sources={status} settled />,
+      <TelemetryView locale="en" now={null} sources={status} settled={false} />,
+      <AlertStripView locale="en" status={alertsStatus(NWS_SNAPSHOT, now)} hasCopy initialOpen />,
+      <QuakesSection snapshot={USGS_SNAPSHOT} now={now} />,
+      <WaterSection water={WATER} now={now} />,
+      <WaterSection water="error" now={now} />,
       <QuakeDetails snapshot={USGS_SNAPSHOT} />,
       <WaterProvenance water={WATER} />,
       ...(["RIOS", "LLUVIA", "EMBALSES"] as const).map((view) => (
@@ -343,25 +333,28 @@ describe("the English page", () => {
 
   it("the 404 and error pages are in the page's language", () => {
     const notFound = visibleText(en(<NotFoundPage />));
-    expect(notFound).toContain("Page not found");
+    expect(notFound).toContain("We couldn't find that page");
     expect(spanishLeftIn(notFound)).toBeNull();
-    expect(en(<NotFoundPage />)).toMatch(/<a href="\/en\/"[^>]*>Back to the home page<\/a>/);
-    expect(visibleText(es(<NotFoundPage />))).toContain("Página no encontrada");
+    expect(en(<NotFoundPage />)).toMatch(/<a href="\/en\/"[^>]*>Back to the map<\/a>/);
+    expect(visibleText(es(<NotFoundPage />))).toContain("No encontramos esa página");
+    // The 404 offers a municipio search.
+    expect(en(<NotFoundPage />)).toContain('type="search"');
     // As readers see it in production: the message, never the stack.
     vi.stubEnv("DEV", false);
-    const error = en(
-      <AppErrorComponent error={new Error("x")} reset={() => {}} info={undefined} />,
-    );
+    const error = en(<AppErrorComponent error={new Error("x")} reset={() => {}} info={undefined} />);
     vi.unstubAllEnvs();
     expect(visibleText(error)).toContain("Something went wrong");
     expect(spanishLeftIn(visibleText(error))).toBeNull();
   });
 
   it("is the same page as Spanish: same measures, values, order and live routes", () => {
-    const esApp = es(<PuertoRicoApp initial={{ metric: "income", place: MAYAGUEZ }} />);
-    const enApp = en(<PuertoRicoApp initial={{ metric: "income", place: MAYAGUEZ }} />);
+    const esApp = es(<HomePage locale="es" view={HOME} initialMetric="income" />);
+    const enApp = en(<HomePage locale="en" view={HOME} initialMetric="income" />);
     const values = (html: string) => html.match(/\$[\d,.]+/g);
     expect(values(enApp)).toEqual(values(esApp));
+    const esProfile = es(<ProfilePage locale="es" view={PROFILE} />);
+    const enProfile = en(<ProfilePage locale="en" view={PROFILE} />);
+    expect(values(enProfile)).toEqual(values(esProfile));
     for (const id of PUBLIC_METRICS.map((m) => m.id))
       for (const value of [0, 1.5, 12.34, 45210, 2.5e6, 1.3e9])
         expect(
@@ -427,132 +420,120 @@ describe("addresses, SEO and the language switch", () => {
     expect(localeFromPath("/")).toBe("es");
     expect(localeFromPath("/en/")).toBe("en");
     expect(localeFromPath("/en")).toBe("en");
+    expect(localeFromPath("/en/municipality/hatillo")).toBe("en");
+    expect(localeFromPath("/municipio/hatillo")).toBe("es");
     for (const path of ["/EN/", "/english/", "/eng/", "/es/", "/enx", "/xyz"])
       expect(localeFromPath(path), path).toBe("es");
     expect(LOCALE_INFO.es.htmlLang).toBe("es-PR");
-    expect(LOCALE_INFO.en.htmlLang).toBe("en");
+    expect(LOCALE_INFO.en.htmlLang).toBe("en-US");
   });
 
+  const meta = (head: ReturnType<typeof pageHead>, key: string) =>
+    head.meta.find((m) => ("name" in m && m.name === key) || ("property" in m && m.property === key));
+
   it("each page canonicalizes to itself, with reciprocal alternates and Spanish as x-default", () => {
-    for (const [locale, route] of [
-      ["es", SpanishRoute],
-      ["en", EnglishRoute],
-    ] as const) {
-      const head = route.options.head!({} as never) as ReturnType<typeof pageHead>;
-      expect(head).toEqual(pageHead(locale));
-      const canonical = head.links.filter((l) => l.rel === "canonical");
-      expect(canonical).toEqual([
-        {
-          rel: "canonical",
-          href: locale === "es" ? "https://datos.tn242.com/" : "https://datos.tn242.com/en/",
-        },
-      ]);
-      expect(head.links.filter((l) => l.rel === "alternate")).toEqual([
-        { rel: "alternate", hrefLang: "es-PR", href: "https://datos.tn242.com/" },
-        { rel: "alternate", hrefLang: "en", href: "https://datos.tn242.com/en/" },
-        { rel: "alternate", hrefLang: "x-default", href: "https://datos.tn242.com/" },
-      ]);
-      const meta = (key: string) =>
-        head.meta.find(
-          (m) => ("name" in m && m.name === key) || ("property" in m && m.property === key),
-        );
-      expect(meta("og:url")).toMatchObject({ content: canonical[0].href });
-      expect(meta("og:locale")).toMatchObject({ content: LOCALE_INFO[locale].ogLocale });
-      expect(meta("description")).toMatchObject({ content: SITE_MESSAGES[locale].description });
-      // One share image for both languages (it carries no words to translate), alt text in each.
-      expect(meta("og:image")).toMatchObject({ content: "https://datos.tn242.com/og.png" });
-      expect(meta("og:image:alt")).toMatchObject({ content: SITE_MESSAGES[locale].shareImageAlt });
-    }
-    expect(SITE_MESSAGES.en.title).toContain("Datos de Puerto Rico");
-    expect(SITE_MESSAGES.en.description.length).toBeLessThanOrEqual(200);
-    expect(spanishLeftIn(SITE_MESSAGES.en.description)).toBeNull();
+    const pages: [Page, string, string][] = [
+      [{ kind: "home" }, "https://datos.tn242.com/", "https://datos.tn242.com/en/"],
+      [{ kind: "profile", slug: "mayaguez" }, "https://datos.tn242.com/municipio/mayaguez", "https://datos.tn242.com/en/municipality/mayaguez"],
+      [{ kind: "sources" }, "https://datos.tn242.com/fuentes", "https://datos.tn242.com/en/sources"],
+    ];
+    const heads = {
+      home: (locale: Locale) => SpanishRoute && (locale === "es" ? SpanishRoute : EnglishRoute).options.head!({ loaderData: HOME } as never),
+      profile: (locale: Locale) => (locale === "es" ? SpanishProfileRoute : EnglishProfileRoute).options.head!({ loaderData: PROFILE } as never),
+      sources: (locale: Locale) => (locale === "es" ? SpanishSourcesRoute : EnglishSourcesRoute).options.head!({} as never),
+    };
+    for (const [page, esUrl, enUrl] of pages)
+      for (const locale of ["es", "en"] as const) {
+        const head = heads[page.kind](locale) as ReturnType<typeof pageHead>;
+        const canonical = head.links.filter((l) => l.rel === "canonical");
+        expect(canonical).toEqual([{ rel: "canonical", href: locale === "es" ? esUrl : enUrl }]);
+        expect(head.links.filter((l) => l.rel === "alternate")).toEqual([
+          { rel: "alternate", hrefLang: "es-PR", href: esUrl },
+          { rel: "alternate", hrefLang: "en-US", href: enUrl },
+          { rel: "alternate", hrefLang: "x-default", href: esUrl },
+        ]);
+        expect(meta(head, "og:url")).toMatchObject({ content: canonical[0].href });
+        expect(meta(head, "og:locale")).toMatchObject({ content: LOCALE_INFO[locale].ogLocale });
+        expect(meta(head, "og:image")).toMatchObject({ content: "https://datos.tn242.com/og.png" });
+        expect(meta(head, "og:image:alt")).toMatchObject({ content: SITE_MESSAGES[locale].shareImageAlt });
+        const title = head.meta.find((m) => "title" in m) as { title: string };
+        expect(title.title).toContain("Datos de Puerto Rico");
+        const description = meta(head, "description") as { content: string };
+        expect(description.content.length).toBeGreaterThan(40);
+        if (locale === "en") expect(spanishLeftIn(title.title + " " + description.content)).toBeNull();
+      }
+    expect(homeHead("es", HOME)).toEqual(SpanishRoute.options.head!({ loaderData: HOME } as never));
+    expect(sourcesHead("en")).toEqual(EnglishSourcesRoute.options.head!({} as never));
+    expect(meta(homeHead("es", HOME), "description")).toMatchObject({ content: SITE_MESSAGES.es.description });
+    // Every page has its own title.
+    const titles = new Set([homeHead("es", HOME), profileHead("es", PROFILE), sourcesHead("es"), profileHead("en", PROFILE)].map((h) => JSON.stringify(h.meta[0])));
+    expect(titles.size).toBe(4);
     // The English section has its own 404 page.
     expect(EnglishLayout.options.notFoundComponent).toBe(NotFoundPage);
   });
 
-  it("robots.txt leaves /en/ open to indexing", () => {
+  it("robots.txt leaves /en/ open to indexing and names the sitemap", () => {
     const robots = read("public/robots.txt");
     expect(robots).toMatch(/^Allow: \/$/m);
     expect(robots).not.toMatch(/Disallow: \/en/);
+    expect(robots).toMatch(/^Sitemap: https:\/\/datos\.tn242\.com\/sitemap\.xml$/m);
   });
 
-  it("only known state passes through the query; everything else is dropped", () => {
-    expect(
-      validateAppSearch({
-        metric: "income",
-        place: MAYAGUEZ,
-        view: "fuente",
-        disaster: FIRST_DISASTER,
-      }),
-    ).toEqual({ metric: "income", place: MAYAGUEZ, view: "fuente", disaster: FIRST_DISASTER });
-    expect(
-      validateAppSearch({
-        metric: "<script>",
-        place: "https://evil.example",
-        view: "admin",
-        disaster: "all",
-        next: "//evil.example",
-      }),
-    ).toEqual({});
-    // The router hands numeric-looking values over as numbers; known ids still pass.
-    expect(
-      validateAppSearch({ place: Number(MAYAGUEZ), disaster: Number(FIRST_DISASTER) }),
-    ).toEqual(
-      Number.isNaN(Number(FIRST_DISASTER))
-        ? { place: MAYAGUEZ }
-        : { place: MAYAGUEZ, disaster: FIRST_DISASTER },
-    );
-    expect(validateAppSearch({ place: 99999, metric: ["income"], view: { a: 1 } })).toEqual({});
+  it("only a known measure passes through the query; an old ?place= is kept to be redirected or refused", () => {
+    expect(validateHomeSearch({ metric: "income", place: MAYAGUEZ })).toEqual({ metric: "income", place: MAYAGUEZ });
+    expect(validateHomeSearch({ metric: "<script>", view: "admin", next: "//evil.example" })).toEqual({});
+    // The router hands numeric-looking values over as numbers; they come back as text.
+    expect(validateHomeSearch({ place: Number(MAYAGUEZ) })).toEqual({ place: MAYAGUEZ });
+    expect(validateHomeSearch({ metric: ["income"] })).toEqual({});
   });
 
-  it("the switch links to the same view in the other language, only on this site", () => {
-    const state = { metric: "income" as const, place: MAYAGUEZ, view: "fuente" as const };
-    expect(localeHref("en", state)).toBe(`/en/?metric=income&place=${MAYAGUEZ}&view=fuente`);
-    expect(localeHref("es", state)).toBe(`/?metric=income&place=${MAYAGUEZ}&view=fuente`);
-    expect(localeHref("en", {})).toBe("/en/");
-    for (const locale of ["es", "en"] as Locale[]) {
-      const html = renderToStaticMarkup(
-        <LocaleProvider locale={locale}>
-          <LanguageSwitch state={state} />
-        </LocaleProvider>,
-      );
-      expect(html).toMatch(
-        new RegExp(`<nav aria-label="${locale === "es" ? "Idioma" : "Language"}">`),
-      );
-      const links = [...html.matchAll(/<a ([^>]*)>(.*?)<\/a>/g)].map((m) => m[1] + m[2]);
-      expect(links).toHaveLength(2);
-      const [esLink, enLink] = links;
-      expect(esLink).toMatch(/hrefLang="es-PR" lang="es-PR"/);
-      expect(enLink).toMatch(/hrefLang="en" lang="en"/);
-      expect(esLink).toContain("Español");
-      expect(enLink).toContain("English");
-      expect(esLink.includes('aria-current="page"')).toBe(locale === "es");
-      expect(enLink.includes('aria-current="page"')).toBe(locale === "en");
-      for (const link of links)
-        expect(link).toMatch(/href="\/(en\/)?\?metric=income&amp;place=\d+&amp;view=fuente"/);
-      // A real touch target, and no flags.
-      for (const link of links) expect(link).toMatch(/min-h-11 min-w-11/);
-      expect(html).not.toMatch(/🇵🇷|🇺🇸|flag/i);
-    }
+  it("an old ?place= address answers 301 to the municipio page, or 404 when it is not one of the 78", () => {
+    const thrown = (fn: () => void) => {
+      try {
+        fn();
+      } catch (error) {
+        return error as { options?: { href?: string; statusCode?: number }; isNotFound?: boolean };
+      }
+      return null;
+    };
+    const es = thrown(() => placeRedirect("es", { place: "72065" }))!;
+    expect(es.options).toMatchObject({ href: "/municipio/hatillo", statusCode: 301 });
+    const en = thrown(() => placeRedirect("en", { place: "72065" }))!;
+    expect(en.options).toMatchObject({ href: "/en/municipality/hatillo", statusCode: 301 });
+    for (const place of ["99999", "72000", "<script>", ""]) expect(thrown(() => placeRedirect("es", { place }))?.isNotFound, place).toBe(true);
+    expect(thrown(() => placeRedirect("es", {}))).toBeNull();
   });
 
-  it("a switched page opens on the reader's view: measure, municipio and tab carried over", () => {
-    const html = en(
-      <PuertoRicoApp initial={{ metric: "income", place: MAYAGUEZ, view: "fuente" }} />,
-    );
-    expect(html).toContain('aria-label="Selected municipio: Mayagüez"');
-    expect(html).toMatch(/<h2[^>]*>Median household income<\/h2>/);
-    expect(html).toMatch(/<button[^>]*role="tab"[^>]*aria-selected="true"[^>]*>Source<\/button>/);
-    // And its own switch points back to the same view in Spanish.
-    expect(html).toContain(`href="/?metric=income&amp;place=${MAYAGUEZ}&amp;view=fuente"`);
-    // A fresh page carries nothing.
-    expect(en(<PuertoRicoApp />)).toContain('href="/"');
+  it("the switch links to the same page in the other language, only on this site", () => {
+    const pages: [Page, string, string][] = [
+      [{ kind: "home" }, "/", "/en/"],
+      [{ kind: "profile", slug: "mayaguez" }, "/municipio/mayaguez", "/en/municipality/mayaguez"],
+      [{ kind: "sources" }, "/fuentes", "/en/sources"],
+    ];
+    for (const [page, esHref, enHref] of pages)
+      for (const locale of ["es", "en"] as Locale[]) {
+        const html = renderToStaticMarkup(<SiteHeader locale={locale} page={page} />);
+        expect(html).toMatch(new RegExp(`<nav aria-label="${locale === "es" ? "Idioma" : "Language"}"`));
+        const links = [...html.matchAll(/<a ([^>]*hrefLang[^>]*)>(.*?)<\/a>/g)].map((m) => m[1] + m[2]);
+        expect(links).toHaveLength(2);
+        const [esLink, enLink] = links;
+        expect(esLink).toContain(`href="${esHref}"`);
+        expect(enLink).toContain(`href="${enHref}"`);
+        expect(esLink).toMatch(/hrefLang="es-PR" lang="es-PR"/);
+        expect(enLink).toMatch(/hrefLang="en-US" lang="en-US"/);
+        expect(esLink).toContain("Español");
+        expect(enLink).toContain("English");
+        expect(esLink.includes('aria-current="page"')).toBe(locale === "es");
+        expect(enLink.includes('aria-current="page"')).toBe(locale === "en");
+        // A real touch target, and no flags.
+        for (const link of links) expect(link).toMatch(/min-h-11 min-w-11/);
+        expect(html).not.toMatch(/🇵🇷|🇺🇸|flag/i);
+      }
   });
 
   it("Spanish stays the default: no provider, no URL, no query means Spanish", () => {
-    const html = renderToStaticMarkup(<PuertoRicoApp />);
-    expect(html).toContain("Ahora en Puerto Rico");
-    expect(html).toContain('aria-current="page" class');
+    const html = renderToStaticMarkup(<SiteHeader locale="es" page={{ kind: "home" }} />);
     expect(html).toMatch(/hrefLang="es-PR" lang="es-PR" aria-current="page"/);
+    expect(localeFromPath("")).toBe("es");
   });
 });

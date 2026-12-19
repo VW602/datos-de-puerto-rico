@@ -146,7 +146,10 @@ describe("recuperación y desastres en el sitio", () => {
     for (const file of [
       "src/components/explorer/FemaDetail.tsx",
       "src/components/explorer/FundsDetail.tsx",
-      "src/components/explorer/Summary.tsx",
+      "src/components/v2/ProfilePage.tsx",
+      "src/components/v2/ProfileParts.tsx",
+      "src/components/v2/HomePage.tsx",
+      "src/data/pr/views.ts",
     ]) {
       expect(read(file)).not.toMatch(
         /fedObligations\s*\+|femaPaObligated\s*\+|Dinero FEMA|Fondos FEMA/,

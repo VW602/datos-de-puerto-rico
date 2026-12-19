@@ -5,10 +5,9 @@
  * and the page says so.
  */
 import nws from "../../../data/current/nws.json";
-import usgs from "../../../data/current/usgs-earthquakes.json";
 import type { Locale } from "../../i18n/locale.ts";
 import { NOW_MESSAGES } from "../../i18n/messages/now.ts";
-import { municipios } from "./places";
+import { DIRECTORY } from "./directory";
 import {
   alertInForce,
   canSpeakForNow,
@@ -86,9 +85,10 @@ export type UsgsSnapshot = Base & {
 };
 
 export const NWS_SNAPSHOT = nws as unknown as NwsSnapshot;
-export const USGS_SNAPSHOT = usgs as unknown as UsgsSnapshot;
+// The built-in USGS copy lives in ./usgs-built-in.ts, so pages that only need alerts never bundle it.
 
-const NAMES = new Map(municipios.map((m) => [m.id, m.name]));
+// Names from the light directory (same official names), so this module never loads the Census data.
+const NAMES = new Map(DIRECTORY.map((m) => [m.id, m.name]));
 export const municipioName = (id: string) => NAMES.get(id) ?? id;
 
 /** Alerts still in force at a given time (by NWS's own `expires`); cancellations are not alerts in force. */

@@ -86,10 +86,43 @@ describe("workflows: only Live data → KV runs unattended with write access", (
     readdirSync(dir).map((f) => [f, readFileSync(join(dir, f), "utf8")]),
   );
 
-  it("the old deploy-on-refresh workflow is gone and nothing is scheduled except the watchdog", () => {
+  it("the old deploy-on-refresh workflow is gone; only the watchdog and the BLS review PR are scheduled", () => {
     expect(Object.keys(workflows)).not.toContain("live.yml");
     for (const [name, text] of Object.entries(workflows))
-      if (name !== "watchdog.yml") expect(text, name).not.toMatch(/^\s*schedule:/m);
+      if (name !== "watchdog.yml" && name !== "bls-monthly-update.yml")
+        expect(text, name).not.toMatch(/^\s*schedule:/m);
+  });
+
+  it("the BLS schedule only proposes a pull request: 2nd and 4th Tuesday, approval, no merge or deploy", () => {
+    const w = workflows["bls-monthly-update.yml"];
+    expect(w).toMatch(/^ {2}schedule:\n {4}- cron: "30 14 \* \* 2"\n {2}workflow_dispatch:/m);
+    // Day-of-month guard: GitHub cron ORs day-of-month with day-of-week, so it lives in a job.
+    expect(w).toContain('[ "$day" -ge 8 ] && [ "$day" -le 14 ]');
+    expect(w).toContain('[ "$day" -ge 22 ] && [ "$day" -le 28 ]');
+    expect(w).toMatch(/if: needs\.when\.outputs\.run == 'true'/);
+    // The job that can push waits for approval and has only what it needs.
+    const update = w.slice(w.indexOf("  update:"));
+    expect(update).toMatch(/environment: slow-data/);
+    expect(update).toMatch(/contents: write # push data\/bls-monthly only\n {6}pull-requests: write/);
+    expect(w.slice(0, w.indexOf("  update:"))).not.toMatch(/contents: write|secrets\./);
+    // The order the maintainers run by hand.
+    const steps = ["npm run data:bls:update", "npm run data:bls:generate -- --allow-changes", "npm run data:registry:generate", "npm run check"];
+    const at = steps.map((s) => w.indexOf(s));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    // Only BLS: no other source, secret, deploy, KV or merge.
+    expect(w.match(/secrets\.[A-Z_]+/g)).toEqual(["secrets.BLS_API_KEY"]);
+    expect(w).not.toMatch(/fema:update|usaspending:update|wrangler|KV_|gh pr merge|--auto|auto-merge|--force|push -f/);
+    // One branch and one pull request, never rewritten.
+    expect(w).toMatch(/branch="data\/bls-monthly"/);
+    expect(w).toMatch(/gh pr list --head "\$branch" --base main --state open/);
+    expect(w).toMatch(/gh pr edit "\$number"/);
+    expect(w).toContain('git push origin "${commit}:refs/heads/${branch}"');
+    // Fail-safe: an API failure or no new month ends the run with nothing pushed.
+    expect(w).toMatch(/if npm run data:bls:update; then/);
+    for (const step of ["Regenerate", "New month?"]) expect(w).toMatch(new RegExp(`name: ${step.replace("?", "\\?")}\n {8}(id: month\n {8})?if: steps\\.fetch\\.outputs\\.ok == 'true'`));
+    for (const step of ["Registry, facts and sitemap", "Check", "Open or update the review pull request"])
+      expect(w).toMatch(new RegExp(`name: ${step}\n {8}if: steps\\.month\\.outputs\\.new == 'true'`));
   });
 
   it("anything that deploys or pushes runs in an environment that needs approval", () => {

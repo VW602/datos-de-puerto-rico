@@ -4,13 +4,14 @@ import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SourcePanel } from "@/components/explorer/SourcePanel";
-import { Summary } from "@/components/explorer/Summary";
+import { figureText } from "@/components/v2/figures";
+import { KpiCard } from "@/components/v2/ProfileParts";
 import { applyLayers } from "./layers";
 import { prMetricById, type PrMetricId } from "./metrics";
 import { municipios } from "./places";
 import { toPublicPlaces } from "./public";
-import { rankByMetric } from "./ranking";
 import { publicSourceForMetric } from "./sources";
+import { profileView } from "./views";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -65,62 +66,46 @@ describe("source panel: long machine identifiers", () => {
   });
 });
 
-describe("selected-municipio summary: large values", () => {
-  const summary = (id: PrMetricId, place = PLACES.find((p) => p.name === "San Juan")!) => {
-    const metric = prMetricById(id);
-    const ranking = rankByMetric(PLACES, id, metric.scale);
-    const html = renderToStaticMarkup(
-      <Summary metric={metric} place={place} ranking={ranking} onClear={() => {}} />,
-    );
-    const headline = /<p class="[^"]*font-display[^"]*" aria-live="polite">([^<]*)<\/p>/.exec(html);
-    return { html, metric, ranking, headline: headline?.[1], value: place.values[id] };
-  };
+describe("municipio page figures: large values", () => {
+  const view = profileView("72127")!; // San Juan
+  const kpi = (id: PrMetricId, data = view.metrics[id]!) =>
+    renderToStaticMarkup(<KpiCard metric={prMetricById(id)} data={data} locale="es" label="x" />);
 
-  it("large currency, percentage and FEMA headlines show the exact formatted value", () => {
+  it("large currency, percentage and FEMA figures show the exact formatted value", () => {
     for (const id of ["fedObligations", "femaPaObligated", "poverty", "income"] as const) {
-      const { headline, metric, value } = summary(id);
-      expect(value).not.toBeNull();
-      expect(headline).toBe(metric.format(value!));
+      const data = view.metrics[id]!;
+      expect(data.value).not.toBeNull();
+      expect(text(kpi(id))).toContain(prMetricById(id).format(data.value!));
+      expect(figureText(prMetricById(id), data, "es")).toBe(prMetricById(id).format(data.value!));
     }
   });
 
-  it("a negative currency headline stays complete, sign included", () => {
-    const base = PLACES.find((p) => p.name === "San Juan")!;
-    const negative = { ...base, values: { ...base.values, fedObligations: -1_234_567 } };
-    const { headline, metric } = summary("fedObligations", negative);
-    expect(headline).toBe(metric.format(-1_234_567));
-    expect(headline).toMatch(/^−\$/);
+  it("a negative currency figure stays complete, sign included", () => {
+    const data = { ...view.metrics.fedObligations!, value: -1_234_567 };
+    const shown = figureText(prMetricById("fedObligations"), data, "es");
+    expect(shown).toBe(prMetricById("fedObligations").format(-1_234_567));
+    expect(shown).toMatch(/^−\$/);
   });
 
-  it("the headline size follows the summary's width, never below a large floor", () => {
-    const { html } = summary("fedObligations");
-    expect(html).toMatch(
-      /aria-label="Municipio seleccionado: San Juan" class="@container [^"]*break-words/,
-    );
-    expect(html).toMatch(/text-\[clamp\(2\.25rem,20cqi,4\.5rem\)\]/);
-    expect(html).toMatch(/md:text-\[clamp\(2\.25rem,20cqi,6rem\)\]/);
+  it("a missing figure says why, never 0", () => {
+    const data = { ...view.metrics.poverty!, value: null, missing: "not_published" as const };
+    expect(figureText(prMetricById("poverty"), data, "es")).toBe("Sin dato publicado");
   });
 
-  it("comparison and detail rows can wrap; nothing requires nowrap", () => {
-    const { html, metric, ranking } = summary("fedObligations");
-    expect(text(html)).toContain(`Frente a la mediana (${metric.format(ranking.median)})`);
-    expect(html).toMatch(/grid grid-cols-1 border-t border-divider @\[18rem\]:grid-cols-2/);
-    for (const file of ["Summary", "FundsDetail", "FemaDetail"]) {
+  it("figure rows can wrap; nothing clips or forces a width", () => {
+    for (const file of ["src/components/v2/ProfileParts.tsx", "src/components/v2/ProfilePage.tsx", "src/components/v2/RankingCard.tsx"]) {
+      const source = read(file);
+      expect(source, file).not.toMatch(/truncate|text-ellipsis|line-clamp/);
+      expect(source, file).not.toMatch(/min-w-\[\d+(px|rem)\]/);
+    }
+    expect(read("src/components/v2/ProfileParts.tsx")).toMatch(/flex flex-wrap items-baseline justify-between gap-x-3/);
+    for (const file of ["FundsDetail", "FemaDetail"]) {
       const source = read(`src/components/explorer/${file}.tsx`);
       expect(source).not.toMatch(NO_CLIP);
-      expect(source).not.toMatch(/shrink-0 [^"]*tabular|className="shrink-0/);
-      // A fixed-width table is allowed only inside its own scroll container (FEMA project list).
       for (const m of source.matchAll(/min-w-\[\d+(px|rem)\]/g)) {
         const before = source.slice(Math.max(0, m.index - 400), m.index);
         expect(before).toMatch(/overflow-x-auto/);
       }
     }
-    // Label and value rows wrap the value under the label instead of squeezing it.
-    expect(read("src/components/explorer/FundsDetail.tsx")).toMatch(
-      /flex flex-wrap items-baseline justify-between gap-x-3/,
-    );
-    expect(read("src/components/explorer/FemaDetail.tsx")).toMatch(
-      /flex flex-wrap items-baseline justify-between gap-x-3/,
-    );
   });
 });

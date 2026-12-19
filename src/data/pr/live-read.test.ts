@@ -372,7 +372,12 @@ describe("page loaders read only same-origin /live/ routes, with the built-in fa
       expect(s, f).not.toMatch(/fetch\(\s*["'`]https?:/);
       expect(s, f).not.toMatch(/api\.weather\.gov|earthquake\.usgs\.gov\/fdsnws|api\.github\.com/);
     }
-    const loaders = read("src/data/pr/water.ts") + read("src/components/explorer/NowPanel.tsx");
+    const loaders =
+      read("src/data/pr/water.ts") +
+      read("src/components/v2/live.ts") +
+      read("src/components/v2/Telemetry.tsx") +
+      read("src/components/v2/AlertStrip.tsx") +
+      read("src/components/v2/LiveDetails.tsx");
     expect(loaders).not.toMatch(/fetch\(/);
   });
 
