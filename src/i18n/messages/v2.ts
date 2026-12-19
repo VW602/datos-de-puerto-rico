@@ -204,6 +204,14 @@ export const V2_MESSAGES = defineMessages({
         newTab: "por PayPal (se abre en otra pestaña)",
         note: "Apoyo opcional por PayPal. Tú eliges la cantidad.",
       },
+      credit: {
+        builtBy: "Desarrollado por",
+        links: "Enlaces de TrueNorth242",
+        website: "Sitio web",
+        github: "GitHub",
+        contact: "Contacto",
+        newTab: "(se abre en otra pestaña)",
+      },
     },
     notFound: {
       eyebrow: "Error 404",
@@ -418,6 +426,14 @@ export const V2_MESSAGES = defineMessages({
         button: "Support my work",
         newTab: "through PayPal (opens in a new tab)",
         note: "Optional support via PayPal. You choose the amount.",
+      },
+      credit: {
+        builtBy: "Built by",
+        links: "TrueNorth242 links",
+        website: "Website",
+        github: "GitHub",
+        contact: "Contact",
+        newTab: "(opens in a new tab)",
       },
     },
     notFound: {

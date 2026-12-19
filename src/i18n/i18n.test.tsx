@@ -106,6 +106,7 @@ const PROPER = [
   "Isla de Mona",
   "Carraízo",
   "La Plata",
+  "Gabriel Sánchez",
   ...municipios.map((m) => m.name).sort((a, b) => b.length - a.length),
 ];
 const visibleText = (html: string) =>
@@ -188,6 +189,7 @@ describe("translation catalogs", () => {
       "v2.profile.moe",
       "v2.sources.fields.no",
       "v2.notFound.eyebrow",
+      "v2.footer.credit.github",
       "water.approval.Provisional",
       "water.table.spark",
     ];
