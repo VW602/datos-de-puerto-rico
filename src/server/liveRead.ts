@@ -16,15 +16,17 @@ import {
   isNwsSnapshot,
   isUsgsSnapshot,
   isWaterBundle,
+  isCoastSnapshot,
   type WaterBundle,
 } from "../data/pr/liveData";
+import type { CoastSnapshot } from "../data/pr/coast";
 
 /** The only KV operation the site uses. */
 export type KvReader = {
   get(key: string, options: { type: "text"; cacheTtl?: number }): Promise<string | null>;
 };
 
-export type BuiltIn = { nws: NwsSnapshot; earthquakes: UsgsSnapshot; water: WaterBundle };
+export type BuiltIn = { nws: NwsSnapshot; earthquakes: UsgsSnapshot; water: WaterBundle; coast: CoastSnapshot };
 
 /** Why the served value came from where it did. */
 export type KvState = "no-binding" | "empty" | "error" | "invalid" | "not-newer" | "newer";
@@ -68,6 +70,8 @@ export const readNws = (kv: KvReader | undefined, b: BuiltIn) =>
   choose(kv, LIVE_KEYS.nws, isNwsSnapshot, b.nws, (v) => v.retrievedAt);
 export const readEarthquakes = (kv: KvReader | undefined, b: BuiltIn) =>
   choose(kv, LIVE_KEYS.earthquakes, isUsgsSnapshot, b.earthquakes, (v) => v.retrievedAt);
+export const readCoast = (kv: KvReader | undefined, b: BuiltIn) =>
+  choose(kv, LIVE_KEYS.coast, isCoastSnapshot, b.coast, (v) => v.retrievedAt);
 export const readWater = (kv: KvReader | undefined, b: BuiltIn) =>
   choose(kv, LIVE_KEYS.water, isWaterBundle, b.water, (v) => v.snapshot.retrievedAt);
 
@@ -96,10 +100,11 @@ function json(body: unknown, method: string, servedFrom?: string): Response {
 
 /** Operational state only: where each snapshot came from and how old it is. No visitor data. */
 async function status(kv: KvReader | undefined, b: BuiltIn) {
-  const [nws, earthquakes, water] = await Promise.all([
+  const [nws, earthquakes, water, coast] = await Promise.all([
     readNws(kv, b),
     readEarthquakes(kv, b),
     readWater(kv, b),
+    readCoast(kv, b),
   ]);
   const describe = (
     c: Choice<unknown>,
@@ -118,6 +123,7 @@ async function status(kv: KvReader | undefined, b: BuiltIn) {
       nws: describe(nws, nws.value, nws.value.freshness),
       earthquakes: describe(earthquakes, earthquakes.value, earthquakes.value.freshness),
       water: describe(water, water.value.snapshot, water.value.snapshot.sourceFreshness),
+      coast: describe(coast, coast.value, coast.value.sourceFreshness),
     },
   };
 }
@@ -151,6 +157,10 @@ export async function handleLive(
     case LIVE_ROUTES.waterSeries: {
       const c = await readWater(kv, builtIn);
       return json(c.value.series, method, c.servedFrom);
+    }
+    case LIVE_ROUTES.coast: {
+      const c = await readCoast(kv, builtIn);
+      return json(c.value, method, c.servedFrom);
     }
     case LIVE_ROUTES.status:
       return json(await status(kv, builtIn), method);

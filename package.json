@@ -43,8 +43,10 @@
     "data:water:update": "node scripts/water/update.ts",
     "data:usgs-water:update": "node scripts/water/update.ts",
     "data:water:check": "node scripts/water/check.ts",
+    "data:coast:update": "node scripts/coast/update.ts",
+    "data:coast:check": "node scripts/coast/check.ts",
     "data:generate": "npm run data:census:generate && npm run data:geo:generate && npm run data:bls:generate && npm run data:usaspending:generate && npm run data:fema:generate && npm run data:registry:generate",
-    "data:check": "node scripts/census/generate.ts --check && node scripts/geo/generate.ts --check && node scripts/bls/generate.ts --check && npm run data:usaspending:check && npm run data:fema:check && npm run data:live:check && npm run data:water:check && node scripts/registry/public.ts --check && node scripts/build/data-facts.ts --check && node scripts/live/built-in-status.ts --check && node scripts/geo/map-paths.ts --check && node scripts/seo/sitemap.ts --check && node scripts/seo/favicon.ts --check",
+    "data:check": "node scripts/census/generate.ts --check && node scripts/geo/generate.ts --check && node scripts/bls/generate.ts --check && npm run data:usaspending:check && npm run data:fema:check && npm run data:live:check && npm run data:water:check && npm run data:coast:check && node scripts/registry/public.ts --check && node scripts/build/data-facts.ts --check && node scripts/live/built-in-status.ts --check && node scripts/geo/map-paths.ts --check && node scripts/seo/sitemap.ts --check && node scripts/seo/favicon.ts --check",
     "check": "npm run typecheck && npm run lint && npm run data:check && npm test && npm run build",
     "check:cloudflare": "npm run build:cloudflare && node scripts/release/cloudflare-check.ts"
   },

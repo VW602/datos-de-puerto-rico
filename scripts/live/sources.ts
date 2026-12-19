@@ -14,21 +14,23 @@
 import { fileURLToPath } from "node:url";
 import type { LiveSource } from "./publish.ts";
 
-export const SOURCE_CHOICES = ["auto", "all", "nws,earthquakes", "water"] as const;
+export const SOURCE_CHOICES = ["auto", "all", "nws,earthquakes", "water", "coast"] as const;
 export type SourceChoice = (typeof SOURCE_CHOICES)[number];
 
 export function chooseSources(choice: string, refreshWater: string): LiveSource[] {
   switch (choice) {
     case "all":
-      return ["nws", "earthquakes", "water"];
+      return ["nws", "earthquakes", "water", "coast"];
     case "nws,earthquakes":
       return ["nws", "earthquakes"];
     case "water":
       return ["water"];
+    case "coast":
+      return ["coast"];
     case "auto":
     case "":
       if (refreshWater === "true") return ["water"];
-      if (refreshWater === "false" || refreshWater === "") return ["nws", "earthquakes"];
+      if (refreshWater === "false" || refreshWater === "") return ["nws", "earthquakes", "coast"];
       throw new Error(`refresh_water no válido: ${refreshWater}`);
     default:
       throw new Error(`sources no válido: ${choice} (${SOURCE_CHOICES.join(" | ")})`);

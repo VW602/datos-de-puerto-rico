@@ -12,6 +12,11 @@ import { defineMessages } from "../define.ts";
  * official name itself.
  */
 export const AGENCY_ES: [RegExp, string, string][] = [
+  [
+    /^NOAA National Ocean Service/,
+    "Servicio Nacional Oceánico de NOAA (CO-OPS)",
+    "el",
+  ],
   [/^U\.S\. Census Bureau/, "Oficina del Censo de EE. UU.", "la"],
   [
     /^National Highway Traffic Safety Administration/,

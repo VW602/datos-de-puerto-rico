@@ -20,5 +20,12 @@
       "currentMinutes": 60,
       "staleMinutes": 180
     }
+  },
+  "coast": {
+    "retrievedAt": "2026-12-19T15:59:55.602Z",
+    "freshness": {
+      "currentMinutes": 30,
+      "staleMinutes": 60
+    }
   }
 }

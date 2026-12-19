@@ -104,6 +104,8 @@ const PROPER = [
   "Datos de Puerto Rico",
   "Datos PR",
   "Isla de Mona",
+  "Carraízo",
+  "La Plata",
   ...municipios.map((m) => m.name).sort((a, b) => b.length - a.length),
 ];
 const visibleText = (html: string) =>
@@ -309,6 +311,7 @@ describe("the English page", () => {
       nws: { retrievedAt: NWS_SNAPSHOT.retrievedAt, freshness: NWS_SNAPSHOT.freshness },
       earthquakes: { retrievedAt: USGS_SNAPSHOT.retrievedAt, freshness: USGS_SNAPSHOT.freshness },
       water: { retrievedAt: WATER.retrievedAt, freshness: WATER.sourceFreshness },
+      coast: { retrievedAt: null, freshness: { currentMinutes: 30, staleMinutes: 60 } },
     };
     const parts = [
       <TelemetryView locale="en" now={now} sources={status} settled />,

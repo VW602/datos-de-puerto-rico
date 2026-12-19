@@ -6,12 +6,15 @@ import { LIVE_ROUTES, readLiveRoute } from "@/data/pr/liveData";
 import type { Locale } from "@/i18n/locale";
 import { NOW_MESSAGES } from "@/i18n/messages/now";
 import { V2_MESSAGES } from "@/i18n/messages/v2";
+import { COAST_MESSAGES } from "@/i18n/messages/coast";
+import { pagePath } from "@/lib/seo";
 import { checkLive, isLiveStatus, useNow } from "./live";
 
 // Earthquake and water details (their maps and tables) load only when opened.
 const LiveDetails = lazy(() => import("./LiveDetails"));
+const CoastSection = lazy(() => import("./CoastSection"));
 
-type Key = "nws" | "earthquakes" | "water";
+type Key = "nws" | "earthquakes" | "water" | "coast";
 type Status = { retrievedAt: string | null; sources: Record<Key, BuiltInSource> };
 
 const BUILT_IN: Status = { retrievedAt: null, sources: BUILT_IN_STATUS };
@@ -78,6 +81,7 @@ export function TelemetryView({
     ["nws", t.nws],
     ["earthquakes", t.quakes],
     ["water", t.water],
+    ["coast", t.coast],
   ];
 
   return (
@@ -130,17 +134,25 @@ export function TelemetryView({
           );
         })}
       </ul>
-      {(["earthquakes", "water"] as const).map((key) => (
+      {(["earthquakes", "water", "coast"] as const).map((key) => (
         <div key={key} id={`${id}-${key}`} hidden={open !== key}>
           {open === key && (
             <div className="card px-4 py-2">
               <Suspense fallback={<p className="py-3 text-[14px] text-ink-3">{t.loading}</p>}>
-                <LiveDetails which={key} />
+                {key === "coast" ? <CoastSection /> : <LiveDetails which={key} />}
               </Suspense>
             </div>
           )}
         </div>
       ))}
+      <p className="px-1 text-[12.5px] text-ink-3">
+        <a
+          href={`${pagePath(locale, { kind: "sources" })}#no-mostramos`}
+          className="inline-flex min-h-8 items-center underline decoration-line underline-offset-2 hover:text-ink"
+        >
+          {COAST_MESSAGES[locale].notCarried}
+        </a>
+      </p>
     </section>
   );
 }

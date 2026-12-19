@@ -1,0 +1,309 @@
+{
+ "schemaVersion": 1,
+ "source": {
+  "agency": "NOAA National Ocean Service, Center for Operational Oceanographic Products and Services (CO-OPS)",
+  "service": "NOAA CO-OPS Data API (datagetter) and Metadata API (stations)",
+  "endpoint": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter",
+  "metadata": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=waterlevels",
+  "docs": "https://api.tidesandcurrents.noaa.gov/api/prod/",
+  "terms": "https://oceanservice.noaa.gov/disclaimer.html",
+  "web": "https://tidesandcurrents.noaa.gov/",
+  "attribution": "Fuente: NOAA, National Ocean Service, Center for Operational Oceanographic Products and Services (CO-OPS). Datos de dominio público; NOAA no respalda este sitio. Las lecturas recientes son provisionales y pueden revisarse."
+ },
+ "generated": "GENERADO por scripts/coast/update.ts. NO EDITAR A MANO.",
+ "retrievedAt": "2026-12-19T15:59:55.602Z",
+ "lastAttempt": {
+  "at": "2026-12-19T15:59:55.602Z",
+  "ok": true,
+  "error": null
+ },
+ "sourceFreshness": {
+  "currentMinutes": 30,
+  "staleMinutes": 60
+ },
+ "readingFreshness": {
+  "currentMinutes": 60,
+  "staleMinutes": 180,
+  "basis": "Por lectura, no por copia: minutos desde la hora en que la estación midió el nivel (no desde la obtención). Sin nivel publicado: NO_DATA.",
+  "atRetrieval": {
+   "CURRENT": 5,
+   "AGING": 0,
+   "STALE": 0,
+   "NO_DATA": 8
+  }
+ },
+ "contentSha256": "df48e7742678b16c38eeb7e438fc00eb07cfd7fbf7deb14e2e0b247313bdd6e2",
+ "provenance": {
+  "requests": [
+   {
+    "name": "stations",
+    "station": null,
+    "url": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=waterlevels",
+    "sha256": "88f0fc3d00b6c9b83188c99ef128f6099bfeec4506669e9be9ed26791a83526a",
+    "bytes": 777404,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9752235",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9752235&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "39e744574bfcea0d9ce8cb2535a97797756b8b79034e396e96949514b36cbfa1",
+    "bytes": 165,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9752621",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9752621&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "29f7bbb678cb6954f3909a57ad80d2763d0ec2ac800770ffe3d1ed7653ae2591",
+    "bytes": 70,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9752695",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9752695&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "d732f8f495492097c5f464e22682df57e564d6ec39be0db37e5e394cf9d489e3",
+    "bytes": 183,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9753216",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9753216&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "34cef0453fa36926502f3b7582a3d21f19511049994492b17047b3cacc56ee22",
+    "bytes": 116,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9754229",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9754229&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "79bd22f5df2387ba49916cfe74e79634d39aa819789547896e4ca08fd63a3e63",
+    "bytes": 70,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9755371",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9755371&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "2e8785667bb4c12211f9bd075098f80f5c8b35d6ed8754b1ccf21483c920105c",
+    "bytes": 193,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9755968",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9755968&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "3800c9e4ff757e87a9e1f9758f86b834930f4e79923fe2bb323a6e4b303a7678",
+    "bytes": 70,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9757811",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9757811&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "67fc6248364d498ec44779ec6f2295479b0e8a8cfb0df37a10360219303a38a1",
+    "bytes": 70,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9758066",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9758066&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "30afa05d2ed5cb068cb553269d1858c4115b45947e6c4fcf87d8a4a53405bb8e",
+    "bytes": 70,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9759110",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9759110&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "34cef0453fa36926502f3b7582a3d21f19511049994492b17047b3cacc56ee22",
+    "bytes": 116,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9759394",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9759394&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "6336970c2f54204b4d1c3bd2a952661c93425220806a1c61d4750a17a93a1992",
+    "bytes": 166,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9759413",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9759413&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "411a61805a887ea1f1222224ad9b469ffc581cfd6f1a3bfcb63ac93ed0ece2b4",
+    "bytes": 70,
+    "required": true
+   },
+   {
+    "name": "water_level",
+    "station": "9759938",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9759938&product=water_level&datum=MLLW&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "34f9e4f5c0d270aaee91f4ba49725d2802094018cd14af22dfaebaf87d8a5edf",
+    "bytes": 168,
+    "required": true
+   },
+   {
+    "name": "predictions",
+    "station": "9752235",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9752235&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "690f3af18f23be205fdb5d4e5045470658b97789b8ac589fdb861503b112aeba",
+    "bytes": 424,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9752621",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9752621&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "a9f732861c561b453fc4ee5ee1566dd47a0cfa1204fe229d5602d472790d61f7",
+    "bytes": 99,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9752695",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9752695&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "1ed6c638e1d0184b87ce7f8fea1c7d05b2c72b2b6b0563bf1dfb8511f3309aff",
+    "bytes": 224,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9753216",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9753216&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "137029f8c197e004c94cd35c0747571e91aeb23cea52a26dc22e07662724ba4f",
+    "bytes": 422,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9754229",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9754229&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "a9f732861c561b453fc4ee5ee1566dd47a0cfa1204fe229d5602d472790d61f7",
+    "bytes": 99,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9755371",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9755371&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "2c9ffadaee87f96088a16c71f7d6da48e45c4c90cc1b47ac8c2e756ae39e914e",
+    "bytes": 422,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9755968",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9755968&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "a9f732861c561b453fc4ee5ee1566dd47a0cfa1204fe229d5602d472790d61f7",
+    "bytes": 99,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9757811",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9757811&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "a9f732861c561b453fc4ee5ee1566dd47a0cfa1204fe229d5602d472790d61f7",
+    "bytes": 99,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9758066",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9758066&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "a9f732861c561b453fc4ee5ee1566dd47a0cfa1204fe229d5602d472790d61f7",
+    "bytes": 99,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9759110",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9759110&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "2e62c9c63e849ef8df2a429246ff37e9893f72b23de85a8f5117f402e2e2f422",
+    "bytes": 222,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9759394",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9759394&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "430cc318a6d6faa4d07f4455a342699cc57e14b1f6fd2803b4ec1837ebad9a3a",
+    "bytes": 423,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9759413",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9759413&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "a9f732861c561b453fc4ee5ee1566dd47a0cfa1204fe229d5602d472790d61f7",
+    "bytes": 99,
+    "required": false
+   },
+   {
+    "name": "predictions",
+    "station": "9759938",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9759938&product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&begin_date=20261219&range=48&format=json&application=datos.tn242.com",
+    "sha256": "065859f0ae503aee68fe703aa7da92e5e1f9f1f6c22b186e5480861768494dfc",
+    "bytes": 224,
+    "required": false
+   },
+   {
+    "name": "air_temperature",
+    "station": "9755371",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9755371&product=air_temperature&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "eeca2e38d78bb2163c1a31fa4a968128c6db3cafb5fd6ea3b9f3bacd07d7fc03",
+    "bytes": 168,
+    "required": false
+   },
+   {
+    "name": "water_temperature",
+    "station": "9755371",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9755371&product=water_temperature&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "c2f66e903c95968c5aa9c53043fc3d773645ba3371dfeaf9bcd1f2f8730c7a32",
+    "bytes": 168,
+    "required": false
+   },
+   {
+    "name": "wind",
+    "station": "9755371",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9755371&product=wind&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "8b6026b792efb1ac0d8d562f914be82930e2c3310fdf8ac6881fa7bbe1b18fc1",
+    "bytes": 204,
+    "required": false
+   },
+   {
+    "name": "air_pressure",
+    "station": "9755371",
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9755371&product=air_pressure&units=english&time_zone=gmt&date=latest&format=json&application=datos.tn242.com",
+    "sha256": "a39ce1f74e9734de34f212c62e31f85c8a5f5535daa105428119ad88c24fbd93",
+    "bytes": 170,
+    "required": false
+   }
+  ],
+  "predictionsFrom": "20261219"
+ },
+ "data": {
+  "stations": [
+  {"id":"9752235","name":"Culebra","latitude":18.300861,"longitude":-65.302475,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9752235","waterLevel":{"observedAt":"2026-12-19T15:54:00.000Z","value":1.217,"valueText":"1.217","quality":"provisional","qualityFlag":"p","flags":"1,0,0,0"},"waterLevelNote":null,"tides":[{"at":"2026-12-19T01:32:00.000Z","type":"L","value":0.048,"valueText":"0.048"},{"at":"2026-12-19T08:49:00.000Z","type":"H","value":1.035,"valueText":"1.035"},{"at":"2026-12-19T15:03:00.000Z","type":"L","value":0.547,"valueText":"0.547"},{"at":"2026-12-19T19:17:00.000Z","type":"H","value":0.716,"valueText":"0.716"},{"at":"2026-12-20T02:11:00.000Z","type":"L","value":-0.079,"valueText":"-0.079"},{"at":"2026-12-20T09:47:00.000Z","type":"H","value":1.155,"valueText":"1.155"},{"at":"2026-12-20T16:35:00.000Z","type":"L","value":0.503,"valueText":"0.503"},{"at":"2026-12-20T20:07:00.000Z","type":"H","value":0.616,"valueText":"0.616"}]},
+  {"id":"9752621","name":"Isabel Segunda, Vieques Island","latitude":18.152527,"longitude":-65.4438,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9752621","waterLevel":null,"waterLevelNote":"There is no MLLW for the station: 9752621","tides":null},
+  {"id":"9752695","name":"Esperanza, Vieques Island","latitude":18.09386,"longitude":-65.47136,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9752695","waterLevel":{"observedAt":"2026-12-19T15:48:00.000Z","value":1.309,"valueText":"1.309","quality":"provisional","qualityFlag":"p","flags":"1,0,0,0"},"waterLevelNote":null,"tides":[{"at":"2026-12-19T00:57:00.000Z","type":"L","value":0.089,"valueText":"0.089"},{"at":"2026-12-19T11:08:00.000Z","type":"H","value":0.692,"valueText":"0.692"},{"at":"2026-12-20T01:21:00.000Z","type":"L","value":-0.054,"valueText":"-0.054"},{"at":"2026-12-20T11:35:00.000Z","type":"H","value":0.799,"valueText":"0.799"}]},
+  {"id":"9753216","name":"Fajardo","latitude":18.335278,"longitude":-65.63111,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9753216","waterLevel":null,"waterLevelNote":"No data was found. This product may not be offered at this station at the requested time.","tides":[{"at":"2026-12-19T01:22:00.000Z","type":"L","value":0.132,"valueText":"0.132"},{"at":"2026-12-19T08:25:00.000Z","type":"H","value":1.469,"valueText":"1.469"},{"at":"2026-12-19T14:37:00.000Z","type":"L","value":0.591,"valueText":"0.591"},{"at":"2026-12-19T19:39:00.000Z","type":"H","value":1.054,"valueText":"1.054"},{"at":"2026-12-20T02:06:00.000Z","type":"L","value":-0.007,"valueText":"-0.007"},{"at":"2026-12-20T09:23:00.000Z","type":"H","value":1.601,"valueText":"1.601"},{"at":"2026-12-20T15:48:00.000Z","type":"L","value":0.54,"valueText":"0.54"},{"at":"2026-12-20T20:34:00.000Z","type":"H","value":0.97,"valueText":"0.97"}]},
+  {"id":"9754229","name":"Yabucoa Harbor","latitude":18.055084,"longitude":-65.833,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9754229","waterLevel":null,"waterLevelNote":"There is no MLLW for the station: 9754229","tides":null},
+  {"id":"9755371","name":"San Juan, La Puntilla, San Juan Bay","latitude":18.458944,"longitude":-66.11642,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9755371","waterLevel":{"observedAt":"2026-12-19T15:48:00.000Z","value":1.316,"valueText":"1.316","quality":"provisional","qualityFlag":"p","flags":"1,0,0,0"},"waterLevelNote":null,"tides":[{"at":"2026-12-19T01:44:00.000Z","type":"L","value":0.003,"valueText":"0.003"},{"at":"2026-12-19T08:56:00.000Z","type":"H","value":1.401,"valueText":"1.401"},{"at":"2026-12-19T14:58:00.000Z","type":"L","value":0.597,"valueText":"0.597"},{"at":"2026-12-19T19:52:00.000Z","type":"H","value":1.011,"valueText":"1.011"},{"at":"2026-12-20T02:26:00.000Z","type":"L","value":-0.131,"valueText":"-0.131"},{"at":"2026-12-20T09:52:00.000Z","type":"H","value":1.6,"valueText":"1.6"},{"at":"2026-12-20T16:19:00.000Z","type":"L","value":0.588,"valueText":"0.588"},{"at":"2026-12-20T20:41:00.000Z","type":"H","value":0.928,"valueText":"0.928"}]},
+  {"id":"9755968","name":"Salinas, Bahia de Jobos","latitude":17.949083,"longitude":-66.225945,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9755968","waterLevel":null,"waterLevelNote":"There is no MLLW for the station: 9755968","tides":null},
+  {"id":"9757811","name":"Arecibo","latitude":18.480528,"longitude":-66.70236,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9757811","waterLevel":null,"waterLevelNote":"There is no MLLW for the station: 9757811","tides":null},
+  {"id":"9758066","name":"Guayanilla, Bahia de Guayanilla","latitude":18.005861,"longitude":-66.76661,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9758066","waterLevel":null,"waterLevelNote":"There is no MLLW for the station: 9758066","tides":null},
+  {"id":"9759110","name":"Magueyes Island","latitude":17.970112,"longitude":-67.04639,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9759110","waterLevel":null,"waterLevelNote":"No data was found. This product may not be offered at this station at the requested time.","tides":[{"at":"2026-12-19T01:58:00.000Z","type":"L","value":0.1,"valueText":"0.1"},{"at":"2026-12-19T13:00:00.000Z","type":"H","value":0.693,"valueText":"0.693"},{"at":"2026-12-20T01:57:00.000Z","type":"L","value":-0.019,"valueText":"-0.019"},{"at":"2026-12-20T12:58:00.000Z","type":"H","value":0.768,"valueText":"0.768"}]},
+  {"id":"9759394","name":"Mayaguez","latitude":18.218834,"longitude":-67.162445,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9759394","waterLevel":{"observedAt":"2026-12-19T15:54:00.000Z","value":1.152,"valueText":"1.152","quality":"provisional","qualityFlag":"p","flags":"0,0,0,0"},"waterLevelNote":null,"tides":[{"at":"2026-12-19T01:34:00.000Z","type":"L","value":0.121,"valueText":"0.121"},{"at":"2026-12-19T08:26:00.000Z","type":"H","value":1.234,"valueText":"1.234"},{"at":"2026-12-19T14:53:00.000Z","type":"L","value":0.394,"valueText":"0.394"},{"at":"2026-12-19T20:01:00.000Z","type":"H","value":0.938,"valueText":"0.938"},{"at":"2026-12-20T02:20:00.000Z","type":"L","value":0.018,"valueText":"0.018"},{"at":"2026-12-20T09:24:00.000Z","type":"H","value":1.353,"valueText":"1.353"},{"at":"2026-12-20T16:03:00.000Z","type":"L","value":0.317,"valueText":"0.317"},{"at":"2026-12-20T21:00:00.000Z","type":"H","value":0.878,"valueText":"0.878"}]},
+  {"id":"9759413","name":"Aguadilla, Crashboat Beach","latitude":18.456638,"longitude":-67.16458,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9759413","waterLevel":null,"waterLevelNote":"There is no MLLW for the station: 9759413","tides":null},
+  {"id":"9759938","name":"Mona Island","latitude":18.089289,"longitude":-67.93821,"url":"https://tidesandcurrents.noaa.gov/stationhome.html?id=9759938","waterLevel":{"observedAt":"2026-12-19T15:54:00.000Z","value":1.25,"valueText":"1.25","quality":"provisional","qualityFlag":"p","flags":"0,0,0,0"},"waterLevelNote":null,"tides":[{"at":"2026-12-19T00:46:00.000Z","type":"L","value":0.132,"valueText":"0.132"},{"at":"2026-12-19T12:52:00.000Z","type":"H","value":0.802,"valueText":"0.802"},{"at":"2026-12-20T01:01:00.000Z","type":"L","value":-0.033,"valueText":"-0.033"},{"at":"2026-12-20T13:00:00.000Z","type":"H","value":0.875,"valueText":"0.875"}]}
+ ],
+  "weather": [
+  {"stationId":"9755371","airTemperatureF":{"observedAt":"2026-12-19T15:48:00.000Z","value":83.5,"valueText":"83.5"},"waterTemperatureF":{"observedAt":"2026-12-19T15:48:00.000Z","value":82.9,"valueText":"82.9"},"wind":{"observedAt":"2026-12-19T15:48:00.000Z","speedKnots":7.39,"speedText":"7.39","gustKnots":11.27,"gustText":"11.27","directionDeg":113,"directionCardinal":"ESE"},"airPressureMb":{"observedAt":"2026-12-19T15:48:00.000Z","value":1013.8,"valueText":"1013.8"}}
+ ]
+ }
+}

@@ -61,10 +61,15 @@ estación puede tener varias mediciones, y se cuentan aparte). Son
 mediciones, no avisos de inundación ni de sequía, y no hay porcentaje de llenado de
 embalses. Para actualizarlas: `npm run data:water:update`.
 
+**Mar ahora:** el nivel del agua en las estaciones de mareas de NOAA CO-OPS en
+Puerto Rico (pies sobre MLLW, marcado como provisional cuando NOAA lo marca así),
+la próxima pleamar y bajamar pronosticadas, y el clima costero en San Juan. Se abre
+desde la pastilla «Mar». Para actualizarlo: `npm run data:coast:update`.
+
 ## Datos actuales
 
-Al abrir la página, el navegador pide las alertas, los sismos y el agua a las
-rutas `/live/*` del propio sitio; no consulta directamente al NWS ni al USGS.
+Al abrir la página, el navegador pide las alertas, los sismos, el agua y la costa a las
+rutas `/live/*` del propio sitio; no consulta directamente al NWS, al USGS ni a NOAA.
 Un proceso de actualización consulta las fuentes oficiales, valida los datos y
 publica las copias en Cloudflare Workers KV. El servidor del sitio sirve la copia
 de KV si es válida y más reciente que la incluida en el despliegue

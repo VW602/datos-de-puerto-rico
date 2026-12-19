@@ -1,10 +1,11 @@
-# Live data → KV: refreshes NWS alerts and USGS earthquakes, or USGS water,
+# Live data → KV: refreshes NWS alerts, USGS earthquakes and NOAA CO-OPS coast,
+# or USGS water,
 # validates them with the existing pipeline, and publishes them to Workers KV,
 # where the site's /live/* routes read them.
 #
 # Data only. No npm install, no build and no deploy: the Worker version does
 # not change. No GitHub schedule: the datos-scheduler Worker dispatches it
-# every 15 minutes (alerts and earthquakes) and at minute 7 of each hour
+# every 15 minutes (alerts, earthquakes and coast) and at minute 7 of each hour
 # (water only), with `sources` left at "auto" (scripts/live/sources.ts).
 # A manual run can refresh any set, including all three.
 #
@@ -24,7 +25,7 @@ on:
       sources:
         description: "Sources to refresh (auto: as the scheduler; all: the three)"
         type: choice
-        options: [auto, all, "nws,earthquakes", water]
+        options: [auto, all, "nws,earthquakes", water, coast]
         default: auto
       refresh_water:
         description: "With sources=auto: refresh only USGS water (the scheduler's hourly run)"
@@ -68,6 +69,10 @@ jobs:
         if: contains(steps.pick.outputs.sources, 'nws')
         continue-on-error: true
         run: node scripts/live/update.ts
+      - name: Update NOAA CO-OPS coast
+        if: contains(steps.pick.outputs.sources, 'coast')
+        continue-on-error: true
+        run: node scripts/coast/update.ts
       - name: Update USGS water
         if: contains(steps.pick.outputs.sources, 'water')
         continue-on-error: true

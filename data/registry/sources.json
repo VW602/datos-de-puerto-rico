@@ -764,6 +764,69 @@
       "notes": "Mediciones de estaciones, no avisos: para avisos de inundación, las alertas del NWS. Datos provisionales sujetos a revisión. Las respuestas exactas se quedan en la copia local (.cache/live/raw)."
     },
     {
+      "datasetId": "noaa-coops-costa-pr",
+      "title": "Mar ahora: nivel del mar, mareas y clima costero (estaciones de NOAA CO-OPS)",
+      "topic": "geografia",
+      "sourceAgency": "NOAA National Ocean Service, Center for Operational Oceanographic Products and Services (CO-OPS)",
+      "sourceTitle": "NOAA CO-OPS Data API (datagetter): water_level, predictions, air_temperature, water_temperature, wind, air_pressure; Metadata API: stations (type=waterlevels)",
+      "sourceURL": "https://api.tidesandcurrents.noaa.gov/api/prod/",
+      "additionalURLs": [
+        {
+          "label": "API de datos",
+          "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter",
+          "linkHealth": "LIVE"
+        },
+        {
+          "label": "Lista de estaciones de nivel de agua",
+          "url": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=waterlevels",
+          "linkHealth": "LIVE"
+        },
+        {
+          "label": "Aviso legal del National Ocean Service",
+          "url": "https://oceanservice.noaa.gov/disclaimer.html",
+          "linkHealth": "LIVE"
+        },
+        {
+          "label": "Tides & Currents",
+          "url": "https://tidesandcurrents.noaa.gov/",
+          "linkHealth": "LIVE"
+        }
+      ],
+      "sourceType": "API",
+      "sourceStatus": "RESOLVED",
+      "linkHealth": "LIVE",
+      "reportingPeriod": "Último nivel de agua de cada estación, pronóstico de pleamar y bajamar de las próximas 48 horas desde las 00:00 AST y, en San Juan, el clima costero más reciente, hasta la última actualización",
+      "sourcePublishedAt": "UNKNOWN",
+      "originalRetrievalAt": "2026-12-19",
+      "verifiedAt": "2026-12-19",
+      "geography": "isla",
+      "nativeGeography": "OTHER",
+      "geographyJoin": "Las estaciones son puntos (latitud y longitud de NOAA): no se pintan como valores de municipio y un municipio sin estación no tiene «0».",
+      "updateFrequency": "Las estaciones publican un nivel de agua cada 6 minutos. La copia del sitio se refresca cada 15 minutos: al día hasta 30 minutos, algo atrasada hasta 60, desactualizada después. Cada lectura, por su propia hora: reciente hasta 1 hora, de hace unas horas hasta 3, después sin lectura reciente.",
+      "redistributionStatus": "ATTRIBUTION_REQUIRED",
+      "rightsEvidence": "NOAA CO-OPS es una oficina del National Ocean Service, agencia federal de EE. UU.; sus datos son obra del gobierno federal, de dominio público. El aviso legal del National Ocean Service (https://oceanservice.noaa.gov/disclaimer.html) pide dar crédito a NOAA cuando se usan sus datos e imágenes; no se usa el logo de NOAA. La API no pide clave.",
+      "attribution": "Fuente: NOAA, National Ocean Service, Center for Operational Oceanographic Products and Services (CO-OPS). Datos de dominio público; NOAA no respalda este sitio. Las lecturas recientes son provisionales y pueden revisarse.",
+      "methodology": "Se toman las estaciones que la lista de metadatos de CO-OPS marca con estado PR, más las cinco conocidas si faltaran. De cada una se pide el último nivel de agua (water_level, datum MLLW, pies, hora GMT) y se guardan la hora, el valor publicado como texto y la bandera de calidad de NOAA (q=p provisional, q=v verificado). Una estación sin nivel reciente (NOAA responde que no hay MLLW o que no hay datos) se queda con nivel nulo y la razón de NOAA, nunca 0. Pronóstico de mareas: pleamares y bajamares (predictions, interval=hilo) de 48 horas desde las 00:00 AST del día; el sitio muestra la próxima pleamar y la próxima bajamar después de la hora del lector. Clima costero en San Juan (9755371): temperatura del aire y del agua (°F), viento (nudos y dirección) y presión barométrica (mb). Sin categorías ni inferencias de inundación.",
+      "fieldMap": {
+        "nivel": "water_level: t, v, q, f",
+        "mareas": "predictions (hilo): t, v, type (H/L)",
+        "clima": "air_temperature, water_temperature, air_pressure: t, v; wind: t, s, d, dr, g",
+        "estaciones": "metadata stations: id, name, lat, lng, state"
+      },
+      "missingValuePolicy": "Un nivel que NOAA no publica es «sin lectura», nunca 0. Un nivel de 0 o negativo se publica tal cual. Si la copia está desactualizada o NOAA no respondió, el sitio dice que no puede confirmar el nivel ahora mismo y muestra lo último guardado con su hora.",
+      "provenanceStatus": "VERIFIED",
+      "readiness": "READY",
+      "publicationDecision": "KEEP_FOR_PUBLIC_LAUNCH",
+      "publicStatus": "PUBLIC_READY",
+      "valueExclusions": [],
+      "files": [
+        "data/current/noaa-coast.json",
+        "scripts/coast/source.ts"
+      ],
+      "metrics": [],
+      "notes": "Mediciones y pronósticos de estaciones, no avisos. Las respuestas exactas se quedan en la copia local (.cache/live/raw)."
+    },
+    {
       "datasetId": "geometria-municipios",
       "title": "Límites de los 78 municipios",
       "topic": "geografia",

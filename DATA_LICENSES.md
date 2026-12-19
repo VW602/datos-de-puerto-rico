@@ -26,6 +26,7 @@ fuente.
 | CDC, BRFSS 2023 | Tres por cientos para toda la isla (`src/data/pr/layers.ts`) | Licencia «Public Domain» en data.cdc.gov | Citar a los CDC |
 | NWS (NOAA) | Alertas activas normalizadas, con extractos cortos (`data/current/nws.json`) | Dominio público (aviso legal del NWS) | No reclamarla como propia; no sugerir respaldo del NWS/NOAA; no modificarla y presentarla como oficial (los extractos se marcan como extractos) |
 | USGS | Sismos de la región, normalizados (`data/current/usgs-earthquakes.json`) | Dominio público de EE. UU. | Dar crédito al U.S. Geological Survey; no usar su identificador |
+| NOAA CO-OPS | Nivel del agua, pronóstico de mareas y clima costero de estaciones, normalizados (`data/current/noaa-coast.json`) | Obra del gobierno federal de EE. UU., dominio público | Dar crédito a NOAA; no usar su logo |
 | USGS (Water Data for the Nation) | Mediciones de agua de estaciones, normalizadas (`data/current/usgs-water.json`, `usgs-water-series.json`) | Dominio público de EE. UU. | Dar crédito al U.S. Geological Survey; advertir que los datos provisionales pueden revisarse; no usar su identificador |
 | FEMA, OpenFEMA | Un extracto público de las respuestas de la API, solo con los campos que usa el sitio (`data/source/fema`; no es la respuesta original), y los totales y proyectos generados (`data/generated/fema-pr.json`, `data/generated/fema-projects/`) | Términos y condiciones de OpenFEMA | Citar el dataset con su versión y la fecha de obtención; incluir el aviso textual de FEMA; no usar logos de FEMA ni DHS; no reidentificar personas |
 | Tesoro, USAspending | Las respuestas de la API tal cual (`data/raw/usaspending`) y los totales generados (`data/generated/usaspending-pr.json`) | Datos abiertos según la página About de USAspending, sujetos a la limitación de Dun & Bradstreet | Citar USAspending.gov con la fecha de acceso; no diseminar en bloque nombres ni direcciones de entidades (el proyecto no los guarda) |
@@ -139,6 +140,13 @@ fuente.
   del USGS; el sitio lo advierte junto a las mediciones. Todas las series publicadas
   son de la agencia USGS. La [página de claves](https://api.waterdata.usgs.gov/docs/ogcapi/keys/)
   explica que una clave da límites más altos; el proyecto no la necesita.
+
+- **NOAA CO-OPS, costa:** CO-OPS es parte del National Ocean Service, agencia
+  federal de EE. UU., y sus datos son obra del gobierno federal, de dominio
+  público. El [aviso legal del National Ocean
+  Service](https://oceanservice.noaa.gov/disclaimer.html) pide dar crédito a NOAA
+  cuando se usan sus datos; el sitio cita a NOAA/NOS/CO-OPS y no usa su logo.
+  Consultado el 19 de diciembre de 2026.
 
 ## Si propones una fuente nueva
 
