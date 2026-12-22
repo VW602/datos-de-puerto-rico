@@ -29,8 +29,12 @@ Before publishing, outside the site:
    data/registry   ─► scripts/registry ─► data/generated/sources.public.json
 ```
 
-- **One route** (`/`). The main component is
-  `src/components/explorer/PuertoRicoApp.tsx`.
+- **Routes** (`src/routes/`): the Spanish home page at `/` and the English one at
+  `/en/`, a page for each municipio at `/municipio/$slug` (Spanish) and
+  `/en/municipality/$slug` (English), and the sources page at `/fuentes`
+  (Spanish) and `/en/sources` (English). The server also answers read-only
+  `/live/*` requests (`src/server/live-route.ts`). The main explorer component
+  is `src/components/explorer/PuertoRicoApp.tsx`.
 - **Data rules** in `src/data/pr/`, separate from the components and with tests:
   - `ranking.ts`: sorts from highest to lowest and leaves out missing values.
   - `missing.ts`: why a value is missing and how to say it, never as 0.
@@ -110,7 +114,7 @@ renders the pages (SSR) for the platform chosen with `NITRO_PRESET`.
 | Own Node (VPS, Docker, Render, Fly) | Default | `npm run build` and `node .output/server/index.mjs` |
 | Vercel | Builds with `NITRO_PRESET=vercel`; untested | Serverless function + static files |
 | Netlify | Builds with `NITRO_PRESET=netlify`; untested | Netlify Functions |
-| Cloudflare Workers (intended platform) | `npm run build:cloudflare` builds; tested locally with workerd (miniflare), not deployed. `npm run check:cloudflare` checks the output | Worker + static files |
+| Cloudflare Workers (deployed platform) | `npm run build:cloudflare` builds; this is where the site runs, as the Worker `datos-de-puerto-rico` at `datos.tn242.com`. `npm run check:cloudflare` checks the output | Worker + static files |
 | GitHub Pages (static only) | Not configured yet | The site could be 100% static with TanStack Start prerendering |
 
 Security headers on every response (`src/lib/security-headers.ts`):
@@ -126,8 +130,9 @@ inline scripts).
 
 - **Intended:** `datos.tn242.com`. This is the address used by the canonical link,
   `og:url` and the update scripts' `User-Agent`.
-- **Published (LIVE):** none yet. The site is not deployed and DNS is not
-  configured.
+- **Published (LIVE):** `https://datos.tn242.com/`. The "Deploy application"
+  workflow deploys the Worker and then checks that the home page answers 200
+  (`docs/OPERATIONS.md`).
 
 Pending steps:
 
