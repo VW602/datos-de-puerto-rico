@@ -34,12 +34,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const content = buildBuiltInStatus();
   const target = join(ROOT, BUILT_IN_STATUS_OUTPUT);
   const current = existsSync(target) ? readFileSync(target, "utf8") : null;
-  if (current === content) console.log("Sin cambios.");
+  if (current === content) console.log("No changes.");
   else if (process.argv.includes("--check")) {
-    console.error(`Desactualizado: ${BUILT_IN_STATUS_OUTPUT} (corre node scripts/live/built-in-status.ts)`);
+    console.error(`Out of date: ${BUILT_IN_STATUS_OUTPUT} (run node scripts/live/built-in-status.ts)`);
     process.exit(1);
   } else {
     writeFileSync(target, content);
-    console.log(`Escrito ${BUILT_IN_STATUS_OUTPUT}.`);
+    console.log(`Wrote ${BUILT_IN_STATUS_OUTPUT}.`);
   }
 }

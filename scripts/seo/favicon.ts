@@ -138,13 +138,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const svgPath = join(ROOT, FAVICON_SVG);
   const same =
     existsSync(icoPath) && readFileSync(icoPath).equals(ico) && existsSync(svgPath) && readFileSync(svgPath, "utf8") === SVG;
-  if (same) console.log("Sin cambios.");
+  if (same) console.log("No changes.");
   else if (process.argv.includes("--check")) {
-    console.error(`Desactualizado: ${FAVICON_ICO} o ${FAVICON_SVG} (corre node scripts/seo/favicon.ts)`);
+    console.error(`Out of date: ${FAVICON_ICO} or ${FAVICON_SVG} (run node scripts/seo/favicon.ts)`);
     process.exit(1);
   } else {
     writeFileSync(icoPath, ico);
     writeFileSync(svgPath, SVG);
-    console.log(`Escrito ${FAVICON_ICO} (${ico.length} bytes) y ${FAVICON_SVG}.`);
+    console.log(`Wrote ${FAVICON_ICO} (${ico.length} bytes) and ${FAVICON_SVG}.`);
   }
 }

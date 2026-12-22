@@ -31,14 +31,14 @@ export function responseProblem(
   try {
     data = JSON.parse(text);
   } catch {
-    return "la respuesta no es JSON";
+    return "the response is not JSON";
   }
   if (!data || typeof data !== "object" || Array.isArray(data))
-    return "la respuesta no es un objeto";
+    return "the response is not an object";
   const object = data as Record<string, unknown>;
-  if (object.detail) return `error de la API: ${JSON.stringify(object.detail).slice(0, 160)}`;
-  if (request.endpoint.startsWith("search/") && !("results" in object)) return "falta «results»";
-  if (request.paged && !("page_metadata" in object)) return "falta «page_metadata»";
+  if (object.detail) return `API error: ${JSON.stringify(object.detail).slice(0, 160)}`;
+  if (request.endpoint.startsWith("search/") && !("results" in object)) return "missing 'results'";
+  if (request.paged && !("page_metadata" in object)) return "missing 'page_metadata'";
   return null;
 }
 

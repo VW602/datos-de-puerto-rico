@@ -39,7 +39,7 @@ export const CATEGORY_PAGE_SIZE = 100;
 
 /** A federal fiscal year runs from 1 October of the year before to 30 September. */
 export function fiscalYearBounds(fy: number): { start: string; end: string } {
-  if (!Number.isInteger(fy) || fy < 2008) throw new Error(`Año fiscal inválido: ${fy}`);
+  if (!Number.isInteger(fy) || fy < 2008) throw new Error(`Invalid fiscal year: ${fy}`);
   return { start: `${fy - 1}-10-01`, end: `${fy}-09-30` };
 }
 

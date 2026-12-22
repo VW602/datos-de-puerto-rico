@@ -168,15 +168,15 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const content = buildMapPaths();
   const target = join(ROOT, MAP_PATHS_OUTPUT);
   const current = existsSync(target) ? readFileSync(target, "utf8") : null;
-  if (current === content) console.log("Sin cambios.");
+  if (current === content) console.log("No changes.");
   else if (process.argv.includes("--check")) {
-    console.error(`Desactualizado: ${MAP_PATHS_OUTPUT}`);
+    console.error(`Out of date: ${MAP_PATHS_OUTPUT}`);
     process.exit(1);
   } else if (current !== null && !process.argv.includes("--allow-changes")) {
-    console.error(`${MAP_PATHS_OUTPUT} cambiaría. Usa --allow-changes si el cambio es esperado.`);
+    console.error(`${MAP_PATHS_OUTPUT} would change. Use --allow-changes if the change is expected.`);
     process.exit(1);
   } else {
     writeFileSync(target, content);
-    console.log(`Escrito ${MAP_PATHS_OUTPUT} (${content.length} bytes).`);
+    console.log(`Wrote ${MAP_PATHS_OUTPUT} (${content.length} bytes).`);
   }
 }

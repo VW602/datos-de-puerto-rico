@@ -32,7 +32,7 @@ export type PlannedRequest = {
 };
 
 export function countyCode(fips: string): string {
-  if (!/^72\d{3}$/.test(fips)) throw new Error(`FIPS de municipio inválido: ${fips}`);
+  if (!/^72\d{3}$/.test(fips)) throw new Error(`Invalid municipio FIPS: ${fips}`);
   return fips.slice(2);
 }
 

@@ -64,7 +64,7 @@ export function buildPublicRegistry(internal: { records: InternalRecord[] }, man
       record.publicStatus === "PUBLIC_READY" &&
       record.provenanceStatus === "VERIFIED" &&
       PUBLISHABLE_RIGHTS.includes(record.redistributionStatus);
-    if (!ready) throw new Error(`${record.datasetId}: no está lista para publicarse (${record.publicStatus}, ${record.redistributionStatus})`);
+    if (!ready) throw new Error(`${record.datasetId}: not ready to publish (${record.publicStatus}, ${record.redistributionStatus})`);
   }
   const records = internal.records
     .map((record) => {
@@ -116,10 +116,10 @@ if (isMain) {
   const current = existsSync(path) ? readFileSync(path, "utf8") : null;
   if (process.argv.includes("--check")) {
     if (current !== content) {
-      console.error("Desactualizado: data/generated/sources.public.json");
+      console.error("Out of date: data/generated/sources.public.json");
       process.exit(1);
     }
-    console.log("Sin cambios.");
+    console.log("No changes.");
   } else {
     writeFileSync(path, content);
     console.log("Escrito: data/generated/sources.public.json");

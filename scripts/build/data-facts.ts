@@ -33,12 +33,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const content = buildDataFacts();
   const target = join(ROOT, DATA_FACTS_OUTPUT);
   const current = existsSync(target) ? readFileSync(target, "utf8") : null;
-  if (current === content) console.log("Sin cambios.");
+  if (current === content) console.log("No changes.");
   else if (process.argv.includes("--check")) {
-    console.error(`Desactualizado: ${DATA_FACTS_OUTPUT} (corre npm run data:registry:generate)`);
+    console.error(`Out of date: ${DATA_FACTS_OUTPUT} (run npm run data:registry:generate)`);
     process.exit(1);
   } else {
     writeFileSync(target, content);
-    console.log(`Escrito ${DATA_FACTS_OUTPUT}.`);
+    console.log(`Wrote ${DATA_FACTS_OUTPUT}.`);
   }
 }

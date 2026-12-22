@@ -40,8 +40,8 @@ export function parseCensusCell(raw: string): Cell {
   if (text === "" || text.toLowerCase() === "null") return { value: null, status: "missing" };
   const sentinel = SENTINELS[text.replace(/\.0+$/, "")];
   if (sentinel) return { value: null, status: sentinel };
-  if (!/^-?\d+(\.\d+)?$/.test(text)) throw new Error(`Valor del Censo no reconocido: "${raw}"`);
+  if (!/^-?\d+(\.\d+)?$/.test(text)) throw new Error(`Unrecognized Census value: "${raw}"`);
   const value = Number(text);
-  if (value < 0) throw new Error(`Valor negativo del Censo sin significado documentado: "${raw}"`);
+  if (value < 0) throw new Error(`Negative Census value with no documented meaning: "${raw}"`);
   return { value, status: "ok" };
 }

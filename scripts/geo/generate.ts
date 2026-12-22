@@ -29,14 +29,14 @@ const current = existsSync(path) ? readFileSync(path, "utf8") : null;
 
 if (process.argv.includes("--report")) console.log(JSON.stringify(report, null, 2));
 if (current === content) {
-  console.log("Sin cambios.");
+  console.log("No changes.");
 } else if (process.argv.includes("--check")) {
-  console.error(`Desactualizado: ${OUTPUT}`);
+  console.error(`Out of date: ${OUTPUT}`);
   process.exit(1);
 } else if (current !== null && !process.argv.includes("--allow-changes")) {
-  console.error(`${OUTPUT} cambiaría. No se sobrescribe sin revisar: usa --allow-changes si el cambio es esperado.`);
+  console.error(`${OUTPUT} would change. Not overwritten without review: use --allow-changes if the change is expected.`);
   process.exit(1);
 } else {
   writeFileSync(path, content);
-  console.log(`Escrito: ${OUTPUT} (${report.outputVertices} vértices de ${report.rawVertices})`);
+  console.log(`Wrote: ${OUTPUT} (${report.outputVertices} vertices of ${report.rawVertices})`);
 }

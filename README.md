@@ -1,291 +1,284 @@
 # Datos de Puerto Rico
 
-**En vivo:** <https://datos.tn242.com>.
+**Live site:** <https://datos.tn242.com> (Spanish at `/`, English at `/en/`).
 
-Un mapa de datos públicos de los 78 municipios de Puerto Rico. Cada cifra dice de
-dónde sale, qué periodo cubre y qué le falta.
+A map of public data for the 78 municipalities (municipios) of Puerto Rico. Every
+figure says where it comes from, which period it covers and what is missing from it.
 
-## Por qué lo hice
+## Why I built it
 
-Cuando uno busca datos de Puerto Rico, casi siempre termina con diez pestañas
-abiertas: un informe en PDF por aquí, una hoja de cálculo por allá, una tabla del
-Censo que hay que descifrar. La información existe, pero está regada, y casi nunca
-se puede poner un pueblo al lado de otro.
+Looking up data about Puerto Rico usually means ten open tabs: a PDF report here, a
+spreadsheet there, a Census table you have to decode. The information exists, but it
+is scattered, and it is rarely possible to put one town next to another.
 
-Lo hice para tener todo eso en un solo lugar, empezando por los municipios, sin
-perder de vista de dónde sale cada número. Si una cifra no se puede rastrear hasta
-su fuente oficial, no entra.
+I built this to keep all of that in one place, starting with the municipalities,
+without losing track of where each number comes from. If a figure can't be traced
+back to its official source, it doesn't go in.
 
-## Qué puedes explorar hoy
+## What you can explore today
 
-- **Un mapa de los 78 municipios.** Escoges una medida y cada pueblo se colorea
-  según su cifra. Puedes acercarte, moverte y escoger un municipio en el mapa o en
-  la lista.
-- **33 medidas** en siete grupos:
-  - **Gente:** población, mujeres, menores de 18, 65 años o más, edad mediana y
-    discapacidad.
-  - **Hogar:** ingreso del hogar y por persona, pobreza, renta, valor de la
-    vivienda, viviendas vacías, hacinamiento, viviendas sin plomería completa,
-    hogares sin carro, sin computadora o sin internet, y asistencia nutricional
-    (PAN).
-  - **Trabajo:** desempleo mensual (BLS), desempleo promedio de 5 años (Censo),
-    escuela superior y bachillerato.
-  - **Salud:** personas sin plan médico y muertes de tránsito.
-  - **Recuperación y desastres:** Asistencia Pública de FEMA (obligado federal y
-    proyectos), asistencia aprobada a hogares y mitigación, para todos los
-    desastres o uno solo, con la lista de proyectos de cada desastre.
-  - **Fondos federales:** obligaciones, desembolsos reportados y adjudicaciones
-    federales del último año fiscal, solo lo que se puede atribuir al municipio.
-  - **Toda la isla:** obesidad e inactividad física en adultos, que solo se publican
-    para Puerto Rico completo.
-- **Una ficha por municipio** con la cifra, su lugar entre los 78, el margen de
-  error cuando el Censo lo publica, la pirámide de edad y las demás medidas del
-  grupo. En desempleo mensual, además: el mes anterior, el mismo mes del año
-  anterior, una línea de 24 meses y la fuerza laboral.
-- **«¿De dónde sale este dato?»** en cada ficha: la agencia, el periodo, cómo se
-  calcula, qué falta, cuándo se descargó la copia oficial, la cita y el enlace a la
-  fuente original.
+- **A map of the 78 municipalities.** Pick a measure and each town is colored by its
+  value. You can zoom, pan, and pick a municipality on the map or in the list.
+- **33 measures** in seven groups:
+  - **People:** population, women, under 18, 65 and over, median age and disability.
+  - **Household:** household and per capita income, poverty, rent, home value,
+    vacant housing units, overcrowding, housing without complete plumbing,
+    households without a car, without a computer or without internet, and nutrition
+    assistance (PAN).
+  - **Work:** monthly unemployment (BLS), 5-year average unemployment (Census),
+    high school and bachelor's degree.
+  - **Health:** people without health insurance and traffic deaths.
+  - **Recovery and disasters:** FEMA Public Assistance (federal share obligated and
+    projects), approved household assistance and mitigation, for all disasters or a
+    single one, with each disaster's list of projects.
+  - **Federal funds:** federal obligations, reported outlays and awards for the
+    latest fiscal year, only what can be attributed to the municipality.
+  - **Island-wide:** adult obesity and physical inactivity, which are only
+    published for Puerto Rico as a whole.
+- **One profile per municipality** with the figure, its place among the 78, the
+  margin of error when the Census publishes one, the age pyramid and the other
+  measures in the group. For monthly unemployment it also shows the previous month,
+  the same month a year earlier, a 24-month line and the labor force.
+- **"¿De dónde sale este dato?"** ("Where does this figure come from?") on every
+  profile: the agency, the period, how it is calculated, what is missing, when the
+  official copy was downloaded, the citation and the link to the original source.
 
-## Ahora en Puerto Rico
+## Now in Puerto Rico
 
-Al principio de la página: las alertas activas del NWS para Puerto Rico y los sismos
-recientes de la región según el USGS, con la hora de la última copia y su
-antigüedad. Si la copia está vieja o la fuente no respondió, lo dice en lugar de
-decir que no pasa nada. Para actualizarla: `npm run data:live:update` (necesita red;
-se puede correr de forma periódica sin cambios). No es un sistema de avisos.
+At the top of the page: the active NWS alerts for Puerto Rico and the region's recent
+earthquakes from USGS, with the time of the last copy and how old it is. If the copy
+is old or the source did not answer, the page says so instead of saying that nothing
+is happening. To refresh it: `npm run data:live:update` (needs network; it can run
+on a schedule without changes). It is not an alert system.
 
-**Agua ahora:** las mediciones más recientes de las estaciones del USGS (caudal y
-altura del medidor en ríos y canales, lluvia, y elevación de embalses), cada una con
-la hora en que se midió, si es provisional y si esa medición sigue al día (una
-estación puede tener varias mediciones, y se cuentan aparte). Son
-mediciones, no avisos de inundación ni de sequía, y no hay porcentaje de llenado de
-embalses. Para actualizarlas: `npm run data:water:update`.
+**Water now:** the latest readings from USGS stations (discharge and gage height on
+rivers and channels, rainfall, and reservoir elevation), each with the time it was
+measured, whether it is provisional and whether that reading is still recent (one
+station can have several readings, and they are counted separately). These are
+measurements, not flood or drought warnings, and there is no reservoir fill
+percentage. To refresh them: `npm run data:water:update`.
 
-**Mar ahora:** el nivel del agua en las estaciones de mareas de NOAA CO-OPS en
-Puerto Rico (pies sobre MLLW, marcado como provisional cuando NOAA lo marca así),
-la próxima pleamar y bajamar pronosticadas, y el clima costero en San Juan. Se abre
-desde la pastilla «Mar». Para actualizarlo: `npm run data:coast:update`.
+**Sea now:** the water level at NOAA CO-OPS tide stations in Puerto Rico (feet above
+MLLW, marked provisional when NOAA marks it that way), the next predicted high and
+low tide, and coastal weather in San Juan. It opens from the "Mar" ("Sea") pill. To
+refresh it: `npm run data:coast:update`.
 
-## Datos actuales
+## Current data
 
-Al abrir la página, el navegador pide las alertas, los sismos, el agua y la costa a las
-rutas `/live/*` del propio sitio; no consulta directamente al NWS, al USGS ni a NOAA.
-Un proceso de actualización consulta las fuentes oficiales, valida los datos y
-publica las copias en Cloudflare Workers KV. El servidor del sitio sirve la copia
-de KV si es válida y más reciente que la incluida en el despliegue
-(`data/current/`); en caso contrario, usa la copia incluida. Cada copia conserva
-la hora en que se obtuvo, y el sitio indica qué tan vieja es:
+When the page opens, the browser asks the site's own `/live/*` routes for alerts,
+earthquakes, water and coast; it never calls NWS, USGS or NOAA directly. An update
+job queries the official sources, validates the data and publishes the copies to
+Cloudflare Workers KV. The site's server serves the KV copy if it is valid and newer
+than the copy bundled with the deployment (`data/current/`); otherwise it uses the
+bundled copy. Every copy keeps the time it was retrieved, and the site says how old
+it is:
 
-| Estado | Qué quiere decir |
+| State | What it means |
 | --- | --- |
-| **Al día** (`CURRENT`) | La copia es reciente: alertas del NWS hasta 30 minutos; sismos del USGS hasta 30 minutos; agua hasta 60 minutos. |
-| **Algo atrasado** (`AGING`) | Todavía sirve para hablar de «ahora», pero ya pasó un rato: alertas hasta 60 minutos; sismos y agua hasta 3 horas. |
-| **Desactualizado** (`STALE`) | Demasiado vieja para hablar de «ahora». El sitio dice «No se pudo confirmar…» y muestra lo último guardado con su hora. |
-| **Sin datos** (`UNAVAILABLE`) | No hay ninguna copia buena guardada. |
+| **Up to date** (`CURRENT`) | The copy is recent: NWS alerts up to 30 minutes; USGS earthquakes up to 30 minutes; water up to 60 minutes. |
+| **Aging** (`AGING`) | Still usable to talk about "now", but some time has passed: alerts up to 60 minutes; earthquakes and water up to 3 hours. |
+| **Stale** (`STALE`) | Too old to talk about "now". The site says "No se pudo confirmar…" ("Could not confirm…") and shows the last saved copy with its time. |
+| **No data** (`UNAVAILABLE`) | No good copy is stored. |
 
-Si una actualización falla, **se conserva la última copia buena** y se anota el
-intento fallido; nunca se reemplaza por una copia vacía ni se da por hecho que «no
-pasa nada». Cada medición de agua tiene además su propia frescura, según la hora en
-que la estación la midió.
+If an update fails, **the last good copy is kept** and the failed attempt is
+recorded; it is never replaced by an empty copy, and a failure is never treated as
+"nothing is happening". Each water reading also has its own freshness, based on the
+time the station measured it.
 
-## De dónde salen los datos
+## Where the data comes from
 
-| Fuente | Qué aporta |
+| Source | What it provides |
 | --- | --- |
-| Oficina del Censo de EE. UU., American Community Survey 2019–2023 y 2020–2024 (5 años) | Casi todas las medidas por municipio |
-| Oficina del Censo de EE. UU., TIGER/Line® 2024 | Los límites de los municipios en el mapa |
-| NHTSA, Fatality Analysis Reporting System (FARS) 2022–2023 | Muertes de tránsito |
-| CDC, Behavioral Risk Factor Surveillance System (BRFSS) 2023 | Obesidad e inactividad física, toda la isla |
-| Oficina de Estadísticas Laborales de EE. UU. (BLS), Local Area Unemployment Statistics (LAUS) | Desempleo mensual por municipio, fuerza laboral, personas empleadas y desempleadas |
-| Agencia Federal para el Manejo de Emergencias (FEMA), OpenFEMA | Declaraciones de desastre, Asistencia Pública, asistencia a hogares y mitigación |
-| Departamento del Tesoro de EE. UU., USAspending.gov | Obligaciones, desembolsos y adjudicaciones federales por lugar de ejecución |
+| U.S. Census Bureau, American Community Survey 2019–2023 and 2020–2024 (5-year) | Almost all measures by municipality |
+| U.S. Census Bureau, TIGER/Line® 2024 | Municipality boundaries on the map |
+| NHTSA, Fatality Analysis Reporting System (FARS) 2022–2023 | Traffic deaths |
+| CDC, Behavioral Risk Factor Surveillance System (BRFSS) 2023 | Obesity and physical inactivity, island-wide |
+| U.S. Bureau of Labor Statistics (BLS), Local Area Unemployment Statistics (LAUS) | Monthly unemployment by municipality, labor force, employed and unemployed people |
+| Federal Emergency Management Agency (FEMA), OpenFEMA | Disaster declarations, Public Assistance, household assistance and mitigation |
+| U.S. Department of the Treasury, USAspending.gov | Federal obligations, outlays and awards by place of performance |
 
-El detalle de cada fuente está en [DATA_SOURCES.md](DATA_SOURCES.md), y sus
-condiciones de uso, en [DATA_LICENSES.md](DATA_LICENSES.md).
+Each source is described in [DATA_SOURCES.md](DATA_SOURCES.md), and its terms of use
+are in [DATA_LICENSES.md](DATA_LICENSES.md).
 
-### Cómo se trabaja con los datos
+### How the data is handled
 
-- **Sin dato no es cero.** Si la fuente no publicó una cifra para un municipio, ese
-  pueblo queda sin color. Nunca se muestra un 0 en lugar de un dato que falta.
-- **Ordenar no es calificar.** La lista va de mayor a menor, pero el sitio no dice
-  qué pueblo está «mejor» o «peor».
-- **Los estimados del Censo vienen de una encuesta** y tienen margen de error. El
-  proyecto guarda el margen oficial junto a cada estimado y lo muestra en la ficha
-  cuando el Censo lo publica para esa cifra.
-- **Todo se puede reconstruir.** Los datos del Censo, los límites del mapa y el
-  desempleo mensual salen de copias oficiales guardadas en el repositorio, con su
-  SHA-256. Los scripts los
-  vuelven a generar sin internet y siempre dan los mismos bytes.
-- **Las medidas del mapa salen de archivos del repositorio.** La sección
-  «Ahora en Puerto Rico» carga las copias de datos actuales desde el servidor del
-  propio sitio, con Cloudflare Workers KV y una copia incluida como respaldo.
+- **Missing is not zero.** If the source did not publish a figure for a
+  municipality, that town stays uncolored. A missing value is never shown as 0.
+- **Sorting is not grading.** The list goes from highest to lowest, but the site
+  never says which town is "better" or "worse".
+- **Census estimates come from a survey** and have a margin of error. The project
+  stores the official margin next to each estimate and shows it on the profile when
+  the Census publishes one for that figure.
+- **Everything can be rebuilt.** The Census data, the map boundaries and monthly
+  unemployment come from official copies stored in the repository, with their
+  SHA-256. The scripts regenerate them without internet and always produce the same
+  bytes.
+- **The map measures come from files in the repository.** The "Ahora en Puerto Rico"
+  ("Now in Puerto Rico") section loads the current-data copies from the site's own
+  server, with Cloudflare Workers KV and the bundled copy as a fallback.
 
-## Correrlo en tu computadora
+## Running it locally
 
-Necesitas Node.js 22.12 o más nuevo.
+You need Node.js 22.12 or newer.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Abre <http://localhost:8080>.
+Open <http://localhost:8080>.
 
-| Comando | Qué hace |
+| Command | What it does |
 | --- | --- |
-| `npm run check` | Tipos, lint, datos, pruebas y compilación, en orden |
-| `npm test` | Pruebas (Vitest) |
-| `npm run build` | Compila el sitio y su servidor en `.output/`, sin descargar nada |
-| `npm run data:check` | Comprueba que los datos generados salen de las copias oficiales guardadas |
-| `npm run data:generate` | Vuelve a generar los datos del Censo, el mapa, el desempleo de BLS y el registro público, sin red |
-| `npm run data:census:update` | Descarga de nuevo la copia oficial del Censo (necesita red) |
-| `npm run data:geo:update` | Descarga de nuevo los límites TIGER/Line 2024 (necesita red) |
-| `npm run data:live:update` | Pide las alertas activas del NWS y los sismos recientes del USGS (necesita red; si una fuente falla, conserva la última copia buena) |
-| `npm run data:water:update` | Pide las mediciones de agua de las estaciones del USGS en Puerto Rico (necesita red; si falla, conserva la última copia buena) |
-| `npm run data:fema:update` | Pide de nuevo los datos de recuperación a la API OpenFEMA (necesita red; se puede reanudar) |
-| `npm run data:usaspending:update` | Pide de nuevo los fondos federales a la API oficial de USAspending (necesita red; se puede reanudar) |
-| `npm run data:bls:update` | Pide de nuevo el desempleo mensual a la API oficial de BLS (necesita red) |
+| `npm run check` | Typecheck, lint, data checks, tests and build, in that order |
+| `npm test` | Tests (Vitest) |
+| `npm run build` | Builds the site and its server into `.output/`, without downloading anything |
+| `npm run data:check` | Checks that the generated data matches what the stored official copies produce |
+| `npm run data:generate` | Regenerates the Census data, the map, BLS unemployment and the public registry, without network |
+| `npm run data:census:update` | Downloads the official Census copy again (needs network) |
+| `npm run data:geo:update` | Downloads the TIGER/Line 2024 boundaries again (needs network) |
+| `npm run data:live:update` | Fetches active NWS alerts and recent USGS earthquakes (needs network; if a source fails, the last good copy is kept) |
+| `npm run data:water:update` | Fetches water readings from USGS stations in Puerto Rico (needs network; if it fails, the last good copy is kept) |
+| `npm run data:fema:update` | Fetches recovery data from the OpenFEMA API again (needs network; can be resumed) |
+| `npm run data:usaspending:update` | Fetches federal funds from the official USAspending API again (needs network; can be resumed) |
+| `npm run data:bls:update` | Fetches monthly unemployment from the official BLS API again (needs network) |
 
-Cómo se actualizan los datos actuales y se despliega el sitio en producción
-(GitHub Actions y Cloudflare): [docs/OPERATIONS.md](docs/OPERATIONS.md).
+How current data is refreshed and how the site is deployed in production (GitHub
+Actions and Cloudflare): [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
-### Actualizar los datos del Censo o del mapa
+### Updating the Census data or the map
 
-1. Cambia la edición en `scripts/census/releases.ts` o en `scripts/geo/source.ts`.
-2. Corre `npm run data:census:update` o `npm run data:geo:update`. Solo se conecta
-   a `www2.census.gov`.
-3. Corre `npm run data:census:generate -- --allow-changes` o
-   `npm run data:geo:generate -- --allow-changes` y revisa el cambio.
-4. Corre `npm run data:registry:generate` y `npm run check`.
+1. Change the release in `scripts/census/releases.ts` or in `scripts/geo/source.ts`.
+2. Run `npm run data:census:update` or `npm run data:geo:update`. It only connects
+   to `www2.census.gov`.
+3. Run `npm run data:census:generate -- --allow-changes` or
+   `npm run data:geo:generate -- --allow-changes` and review the change.
+4. Run `npm run data:registry:generate` and `npm run check`.
 
-No hace falta clave de la API del Censo. Los detalles están en
-[data/README.md](data/README.md).
+No Census API key is needed. Details are in [data/README.md](data/README.md).
 
-### Actualizar el desempleo mensual (BLS)
+### Updating monthly unemployment (BLS)
 
-1. Corre `npm run data:bls:update`. Solo se conecta a `api.bls.gov` y hace 13
-   pedidos; sin clave, la API de BLS permite pocos pedidos al día. Con una clave
-   gratuita en la variable `BLS_API_KEY` usa la versión 2 (la clave no se guarda).
-2. Corre `npm run data:bls:generate -- --allow-changes` y revisa el cambio. El mes
-   nuevo sale solo: es el último que BLS publica para todas las series.
-3. Corre `npm run data:registry:generate` y `npm run check`.
+1. Run `npm run data:bls:update`. It only connects to `api.bls.gov` and makes 13
+   requests; without a key, the BLS API allows few requests per day. With a free key
+   in the `BLS_API_KEY` variable it uses version 2 (the key is not stored).
+2. Run `npm run data:bls:generate -- --allow-changes` and review the change. The new
+   month is picked automatically: it is the latest one BLS publishes for every series.
+3. Run `npm run data:registry:generate` and `npm run check`.
 
-### Actualizar los datos de recuperación (FEMA)
+### Updating recovery data (FEMA)
 
-1. Corre `npm run data:fema:update`. Solo se conecta a `www.fema.gov/api/open`, un
-   pedido a la vez. Si OpenFEMA actualizó un dataset desde la última copia temporal,
-   la descarta y vuelve a pedir. `data/source/fema/` (extracto público; las respuestas exactas se quedan en `.cache/`) solo se reemplaza cuando la copia
-   completa pasa todas las comprobaciones.
-2. Corre `npm run data:fema:generate -- --allow-changes` y revisa el cambio.
-3. Corre `npm run data:registry:generate` y `npm run check`.
+1. Run `npm run data:fema:update`. It only connects to `www.fema.gov/api/open`, one
+   request at a time. If OpenFEMA updated a dataset since the last staging copy, the
+   staging copy is discarded and downloaded again. `data/source/fema/` (a public
+   extract; the exact responses stay in `.cache/`) is only replaced once the full
+   copy passes every check.
+2. Run `npm run data:fema:generate -- --allow-changes` and review the change.
+3. Run `npm run data:registry:generate` and `npm run check`.
 
-Usar la API es aceptar los [términos de OpenFEMA](https://www.fema.gov/about/openfema/terms-conditions).
+Using the API means accepting the [OpenFEMA terms](https://www.fema.gov/about/openfema/terms-conditions).
 
-### Actualizar los fondos federales (USAspending)
+### Updating federal funds (USAspending)
 
-1. Corre `npm run data:usaspending:update`. Solo se conecta a `api.usaspending.gov`,
-   un pedido a la vez con pausas (unos 450 pedidos, 15–30 minutos). Si se corta,
-   vuelve a correrlo: sigue donde iba, con las respuestas guardadas en `.cache/`.
-   `data/raw/usaspending/` solo se reemplaza cuando la copia completa pasa todas las
-   comprobaciones.
-2. Corre `npm run data:usaspending:generate -- --allow-changes` y revisa el cambio.
-3. Corre `npm run data:registry:generate` y `npm run check`.
+1. Run `npm run data:usaspending:update`. It only connects to
+   `api.usaspending.gov`, one request at a time with pauses (about 450 requests,
+   15–30 minutes). If it is interrupted, run it again: it continues where it left
+   off, using the responses saved in `.cache/`. `data/raw/usaspending/` is only
+   replaced once the full copy passes every check.
+2. Run `npm run data:usaspending:generate -- --allow-changes` and review the change.
+3. Run `npm run data:registry:generate` and `npm run check`.
 
-Usar la API de BLS es aceptar sus
-[términos de servicio](https://www.bls.gov/developers/termsOfService.htm).
+Using the BLS API means accepting its
+[terms of service](https://www.bls.gov/developers/termsOfService.htm).
 
-## Cómo está hecho
+## How it is built
 
-- **TanStack Start** (React 19 y Vite) con **Tailwind CSS**.
-- El mapa se dibuja con **d3-geo** sobre SVG. El acercamiento y el desplazamiento
-  solo cambian la vista; las coordenadas de los límites nunca cambian. En el
-  teléfono hay una vista de toda la isla enlazada a un mapa ampliado, con
-  buscador, botones de acercar y alejar, y «Toda la isla».
-- No hay base de datos, cuentas ni cookies propias.
+- **TanStack Start** (React 19 and Vite) with **Tailwind CSS**.
+- The map is drawn with **d3-geo** on SVG. Zooming and panning only change the view;
+  the boundary coordinates never change. On phones there is a whole-island view
+  linked to a zoomed-in map, with search, zoom in and zoom out buttons, and
+  "Toda la isla" ("Whole island").
+- No database, no accounts and no cookies of its own.
+- Two interface languages: Spanish at `/` and English at `/en/`. The strings live
+  in `src/i18n/messages/`.
 
 ```
-src/components/explorer/   mapa y ficha del municipio
-src/data/pr/               medidas, reglas de datos y pruebas
-scripts/census/            proceso del Censo (descarga, generación, verificación)
-scripts/geo/               límites del mapa desde TIGER/Line 2024
-scripts/registry/          genera la parte pública del registro de fuentes
-data/raw/                  copias oficiales guardadas + manifest.json (SHA-256)
-data/normalized/           estimados y márgenes de error (generado)
-data/generated/            lo que lee el sitio (generado)
-data/registry/             una entrada por fuente, con su evidencia
+src/components/explorer/   map and municipality profile
+src/data/pr/               measures, data rules and tests
+scripts/census/            Census pipeline (download, generation, checks)
+scripts/geo/               map boundaries from TIGER/Line 2024
+scripts/registry/          generates the public part of the source registry
+data/raw/                  stored official copies + manifest.json (SHA-256)
+data/normalized/           estimates and margins of error (generated)
+data/generated/            what the site reads (generated)
+data/registry/             one entry per source, with its evidence
 ```
 
-Más en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Limitaciones
+## Limitations
 
-- Los estimados del ACS cubren cinco años y tienen margen de error. En pueblos
-  pequeños ese margen puede ser grande.
-- Los por cientos que el proyecto calcula sumando varias filas del Censo no traen un
-  margen de error propio; la ficha solo muestra el margen cuando el Censo lo publica
-  para esa cifra.
-- Las muertes de tránsito usan la población de 2019–2023 para muertes de 2022 y
-  2023.
-- Obesidad e inactividad física solo existen para toda la isla.
-- Los límites del mapa son para fines estadísticos y no son descripciones legales de
-  terrenos. Incluyen aguas costeras.
+- ACS estimates cover five years and have a margin of error. In small towns that
+  margin can be large.
+- Percentages that the project calculates by adding several Census rows do not have
+  their own margin of error; the profile only shows the margin when the Census
+  publishes one for that figure.
+- Traffic deaths use the 2019–2023 population for deaths in 2022 and 2023.
+- Obesity and physical inactivity only exist for the island as a whole.
+- The map boundaries are for statistical purposes and are not legal descriptions of
+  land. They include coastal waters.
 
-## Cómo ayudar
+## How to help
 
-Lee [CONTRIBUTING.md](CONTRIBUTING.md). Sirve mucho:
+Read [CONTRIBUTING.md](CONTRIBUTING.md). These help a lot:
 
-- corregir una cifra que no cuadra con su fuente oficial;
-- encontrar fuentes oficiales con términos de uso claros;
-- mejorar la accesibilidad, el texto o el mapa.
+- correcting a figure that does not match its official source;
+- finding official sources with clear terms of use;
+- improving accessibility, the text or the map.
 
-**¿Ves un dato malo?** Abre un issue con el municipio, la cifra que ves, la cifra de
-la fuente oficial y el enlace a esa fuente. Sin fuente no se cambia un número.
+**See a bad figure?** Open an issue with the municipality, the figure you see, the
+figure from the official source and the link to that source. Without a source, no
+number is changed.
 
-## Neutralidad
+## Neutrality
 
-El sitio muestra datos; no hace campaña. No califica municipios, gobiernos ni
-personas, y no saca conclusiones por quien lo usa. Si algo suena a opinión, es un
-error y se puede reportar.
+The site shows data; it does not campaign. It does not grade municipalities,
+governments or people, and it does not draw conclusions for the reader. If something
+sounds like an opinion, that is a bug and can be reported.
 
-## Privacidad
+## Privacy
 
-- No hay cuentas ni formularios.
-- No hay analíticas ni rastreadores, y no se usan cookies de rastreo.
-- El sitio no recoge ni envía datos de quien lo usa.
-- El navegador consulta los datos actuales en el servidor del propio sitio,
-  alojado en Cloudflare; no hace llamadas directas al NWS ni al USGS. Las
-  consultas a esas agencias las realiza el proceso de actualización de datos.
-- Hoy el sitio no guarda nada en tu navegador: ni cookies ni `localStorage`. Si
-  algún día guarda algo, será solo el estado de la pantalla (por ejemplo, la medida
-  escogida), en `localStorage`, y se quedará en tu dispositivo.
+- No accounts and no forms.
+- No analytics or trackers, and no tracking cookies.
+- The site does not collect or send data about the people who use it.
+- The browser requests current data from the site's own server, hosted on
+  Cloudflare; it makes no direct calls to NWS or USGS. The data update job is what
+  queries those agencies.
+- Today the site stores nothing in your browser: no cookies and no `localStorage`.
+  If it ever stores something, it will only be screen state (for example, the
+  selected measure), in `localStorage`, and it will stay on your device.
 
-## Seguridad
+## Security
 
-Para reportar un problema de seguridad, sigue [SECURITY.md](SECURITY.md). No lo
-reportes en un issue público.
+To report a security problem, follow [SECURITY.md](SECURITY.md). Please do not
+report it in a public issue.
 
-## Licencia
+## License
 
-El **código** está bajo la licencia MIT ([LICENSE](LICENSE)).
+The **code** is under the MIT license ([LICENSE](LICENSE)).
 
-Las **tipografías** Newsreader y Source Sans 3 están bajo la SIL Open Font
-License 1.1. El sitio las sirve él mismo (paquetes `@fontsource`), sin pedir nada a
-Google Fonts.
+The **fonts** Newsreader and Source Sans 3 are under the SIL Open Font License 1.1.
+The site serves them itself (`@fontsource` packages), without requesting anything
+from Google Fonts.
 
-Los **datos** no son míos. Son de las agencias que los publican y siguen sus
-propios términos, que están en [DATA_LICENSES.md](DATA_LICENSES.md). La licencia MIT
-no cubre los datos. Si los reusas, cita la fuente original.
+The **data** is not mine. It belongs to the agencies that publish it and follows
+their own terms, which are in [DATA_LICENSES.md](DATA_LICENSES.md). The MIT license
+does not cover the data. If you reuse it, cite the original source.
 
-## Sin afiliación
+## No affiliation
 
-Este es un proyecto independiente. No está afiliado al gobierno de Puerto Rico, a la
-Oficina del Censo, a NHTSA, a los CDC, a BLS, al Departamento del Tesoro, a FEMA, al NWS, al USGS ni a ninguna otra agencia, y ninguna de ellas
-lo respalda ni lo certifica.
-
----
-
-**English:** An independent, Spanish-first, open-source map of public data for
-Puerto Rico's 78 municipalities, built from U.S. Census Bureau (ACS, TIGER/Line),
-NHTSA (FARS), CDC (BRFSS), Bureau of Labor Statistics (LAUS), USAspending.gov (U.S. Treasury) and OpenFEMA data. This product uses the Federal Emergency Management Agency’s OpenFEMA API, but is not endorsed by FEMA. Every number links back to its official source.
-Code is MIT-licensed; the data keeps its publishers' terms (see DATA_LICENSES.md).
-Not affiliated with or endorsed by any government agency.
+This is an independent project. It is not affiliated with the government of Puerto
+Rico, the Census Bureau, NHTSA, CDC, BLS, the Department of the Treasury, FEMA, NWS,
+USGS or any other agency, and none of them endorses or certifies it. This product
+uses the Federal Emergency Management Agency's OpenFEMA API, but is not endorsed by
+FEMA.

@@ -52,11 +52,11 @@ describe("datos-scheduler", () => {
       expect(String(error)).not.toContain(TOKEN);
     }
     await expect(dispatch({ cron: "0 0 * * *", scheduledTime: 0 }, env, ok(204))).rejects.toThrow(
-      /cron desconocido/,
+      /unknown cron/,
     );
     await expect(
       dispatch({ cron: "*/15 * * * *", scheduledTime: 0 }, { GITHUB_DISPATCH_TOKEN: "" }, ok(204)),
-    ).rejects.toThrow(/falta/);
+    ).rejects.toThrow(/missing/);
   });
 
   it("no public surface: fetch answers 404; config has no routes, no workers.dev and no token", async () => {

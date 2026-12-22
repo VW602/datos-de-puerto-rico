@@ -9,8 +9,8 @@ import { SOURCES, sourceForMetric } from "./sources.internal";
 const metricIds = new Set<string>(PR_METRICS.map((metric) => metric.id));
 const props = schema.properties as Record<string, { enum?: string[] }>;
 
-describe("registro de fuentes", () => {
-  it("cada medida publicada tiene una fuente en el registro", () => {
+describe("source registry", () => {
+  it("every published measure has a source in the registry", () => {
     for (const metric of PR_METRICS) {
       expect(sourceForMetric(metric.id), metric.id).not.toBeNull();
       if (isPublicMetric(metric.id)) expect(provenanceForMetric(metric.id)?.agency, metric.id).toBeTruthy();
@@ -18,7 +18,7 @@ describe("registro de fuentes", () => {
     }
   });
 
-  it("ninguna medida aparece en dos fuentes, y el registro no nombra medidas que no existen", () => {
+  it("no measure appears in two sources, and the registry names no measures that do not exist", () => {
     const seen = new Set<string>();
     for (const record of SOURCES) {
       for (const metric of record.metrics) {
@@ -29,7 +29,7 @@ describe("registro de fuentes", () => {
     }
   });
 
-  it("cada entrada cumple el esquema", () => {
+  it("every entry meets the schema", () => {
     const ids = new Set<string>();
     for (const record of SOURCES) {
       expect(ids.has(record.datasetId)).toBe(false);
@@ -46,7 +46,7 @@ describe("registro de fuentes", () => {
     }
   });
 
-  it("los archivos que nombra cada fuente existen", () => {
+  it("the files each source names exist", () => {
     for (const record of SOURCES) {
       for (const file of record.files) {
         expect(existsSync(new URL(`../../../${file}`, import.meta.url)), file).toBe(true);
@@ -54,7 +54,7 @@ describe("registro de fuentes", () => {
     }
   });
 
-  it("lo que ve la gente no dice UNKNOWN ni null", () => {
+  it("what people see does not say UNKNOWN or null", () => {
     for (const metric of PR_METRICS.filter((item) => isPublicMetric(item.id))) {
       const source = provenanceForMetric(metric.id)!;
       const shown = [source.agency, source.title, source.period, source.methodology ?? "", source.missingValues];
@@ -62,7 +62,7 @@ describe("registro de fuentes", () => {
     }
   });
 
-  it("READY exige procedencia verificada y derechos con evidencia", () => {
+  it("READY requires verified provenance and rights with evidence", () => {
     for (const record of SOURCES) {
       if (record.readiness !== "READY") continue;
       expect(record.provenanceStatus, record.datasetId).toBe("VERIFIED");
@@ -72,7 +72,7 @@ describe("registro de fuentes", () => {
     }
   });
 
-  it("una fuente sin resolver o que no se puede redistribuir queda bloqueada", () => {
+  it("an unresolved source, or one that cannot be redistributed, stays blocked", () => {
     for (const record of SOURCES) {
       if (record.sourceStatus === "UNRESOLVED" || record.redistributionStatus === "DO_NOT_REDISTRIBUTE") {
         expect(record.readiness, record.datasetId).toBe("BLOCKED");
@@ -81,7 +81,7 @@ describe("registro de fuentes", () => {
     }
   });
 
-  it("nada se marca como redistribuible sin una procedencia verificada", () => {
+  it("nothing is marked redistributable without verified provenance", () => {
     for (const record of SOURCES) {
       if (record.redistributionStatus === "VERIFIED_ALLOWED" || record.redistributionStatus === "ATTRIBUTION_REQUIRED") {
         expect(record.provenanceStatus, record.datasetId).toBe("VERIFIED");
@@ -91,8 +91,8 @@ describe("registro de fuentes", () => {
   });
 });
 
-describe("medidas descriptivas, no evaluativas", () => {
-  it("ninguna medida usa palabras que califiquen", () => {
+describe("descriptive measures, not evaluative", () => {
+  it("no measure uses words that grade", () => {
     for (const metric of PR_METRICS) {
       const text = [metric.label, metric.hint, metric.versus(60, 40), metric.versus(20, 40)].join(" ");
       expect(text, metric.id).not.toMatch(/mejor|peor|bueno|malo|ganador|perdedor/i);

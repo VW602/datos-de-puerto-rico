@@ -95,8 +95,8 @@ async function send(
         const invalid = responseProblem(text, request);
         if (!invalid) return { text, status };
         // An empty or cut-off 200 is a transport problem; an API error message is not.
-        if (invalid.startsWith("error de la API")) throw new FetchFailed(`${label}: ${invalid}`);
-        problem = `HTTP 200 inválido (${invalid})`;
+        if (invalid.startsWith("API error")) throw new FetchFailed(`${label}: ${invalid}`);
+        problem = `Invalid HTTP 200 (${invalid})`;
       } else if (RETRYABLE_STATUS.has(status)) {
         problem = `HTTP ${status}`;
         const after = Number(response.headers.get("retry-after"));
@@ -106,14 +106,12 @@ async function send(
       }
     } catch (error) {
       if (error instanceof FetchFailed) throw error;
-      problem = `red: ${error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : String(error)}`;
+      problem = `network: ${error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : String(error)}`;
     }
     if (attempt >= MAX_ATTEMPTS)
-      throw new FetchFailed(
-        `${label}: ${problem} (intento ${attempt}/${MAX_ATTEMPTS}, se detiene)`,
-      );
+      throw new FetchFailed(`${label}: ${problem} (attempt ${attempt}/${MAX_ATTEMPTS}, stopping)`);
     console.log(
-      `  ${label}: ${problem}; intento ${attempt + 1}/${MAX_ATTEMPTS} en ${seconds(wait)}`,
+      `  ${label}: ${problem}; attempt ${attempt + 1}/${MAX_ATTEMPTS} in ${seconds(wait)}`,
     );
     await sleep(wait);
   }
@@ -169,13 +167,13 @@ async function main() {
   if (previous && previous.sourceLastUpdated !== sourceLastUpdated) {
     const n = readdirSync(RESPONSES).filter((f) => f.endsWith(".meta.json")).length;
     console.log(
-      `Copia temporal descartada (${n} respuestas): USAspending se actualizó (${previous.sourceLastUpdated} → ${sourceLastUpdated}).`,
+      `Staging copy discarded (${n} responses): USAspending was updated (${previous.sourceLastUpdated} → ${sourceLastUpdated}).`,
     );
     rmSync(RESPONSES, { recursive: true, force: true });
     mkdirSync(RESPONSES, { recursive: true });
   } else if (previous && previous.planFingerprint !== fingerprint) {
     console.log(
-      `El plan de pedidos cambió (${previous.planFingerprint.slice(0, 12)} → ${fingerprint.slice(0, 12)}): solo se reusan las respuestas cuyo pedido es idéntico en el plan nuevo.`,
+      `The request plan changed (${previous.planFingerprint.slice(0, 12)} → ${fingerprint.slice(0, 12)}): only responses whose request is identical in the new plan are reused.`,
     );
   }
   const run: Run =
@@ -189,14 +187,14 @@ async function main() {
         };
   writeFileSync(RUN, JSON.stringify(run, null, 2) + "\n");
   console.log(
-    `AF ${fiscalYear} · plan ${fingerprint.slice(0, 12)} · ${plan.length} pedidos (más páginas) · USAspending actualizado ${sourceLastUpdated}`,
+    `FY ${fiscalYear} · plan ${fingerprint.slice(0, 12)} · ${plan.length} requests (plus pages) · USAspending updated ${sourceLastUpdated}`,
   );
 
   const collected: { meta: Meta; text: string }[] = [];
   let cached = 0;
   let requested = 0;
   const progress = (done: number) =>
-    `en caché ${cached} · pedidos ahora ${requested} · faltan ${plan.length - done} de ${plan.length}`;
+    `cached ${cached} · requested now ${requested} · missing ${plan.length - done} of ${plan.length}`;
 
   for (const [index, request] of plan.entries()) {
     for (let page = 1; ; page += 1) {
@@ -225,7 +223,7 @@ async function main() {
           } catch (error) {
             console.error(error instanceof Error ? error.message : error);
             console.error(
-              `Detenido sin perder nada: ${progress(index)} · fallidos 1. Vuelve a correr el mismo comando para seguir.`,
+              `Stopped without losing anything: ${progress(index)} · failed 1. Run the same command again to continue.`,
             );
             process.exit(1);
           }
@@ -250,7 +248,7 @@ async function main() {
       if (!hasNext) break;
     }
     if ((index + 1) % 25 === 0 || index + 1 === plan.length)
-      console.log(`${progress(index + 1)} · fallidos 0`);
+      console.log(`${progress(index + 1)} · failed 0`);
   }
 
   // Every response is here. Build the snapshot apart, check it whole, then swap it in.
@@ -298,7 +296,7 @@ async function main() {
     buildFunds(promote);
   } catch (error) {
     console.error(
-      `La copia completa no pasa las comprobaciones; no se instala: ${error instanceof Error ? error.message : error}`,
+      `The complete copy does not pass the checks; it is not installed: ${error instanceof Error ? error.message : error}`,
     );
     process.exit(1);
   }
@@ -310,7 +308,7 @@ async function main() {
   rmSync(old, { recursive: true, force: true });
   rmSync(promote, { recursive: true, force: true });
   console.log(
-    `Instalado ${RAW_DIR}: ${files.length} archivos, AF ${fiscalYear}, USAspending actualizado ${sourceLastUpdated}.`,
+    `Installed ${RAW_DIR}: ${files.length} files, FY ${fiscalYear}, USAspending updated ${sourceLastUpdated}.`,
   );
 }
 

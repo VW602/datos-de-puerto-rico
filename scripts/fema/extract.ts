@@ -127,7 +127,7 @@ function pick(
   for (const field of fields) {
     // A field missing from the source means the dataset changed shape: stop, never invent a null.
     if (!(field in record))
-      throw new Error(`${where}: falta el campo ${field} en la respuesta de OpenFEMA`);
+      throw new Error(`${where}: missing field ${field} in the OpenFEMA response`);
     out[field] = record[field];
   }
   return out;
@@ -148,7 +148,7 @@ export function extractResponse(
   if (dataset) {
     const entity = DATASETS[dataset].name;
     const rows = json[entity];
-    if (!Array.isArray(rows)) throw new Error(`${key}: falta «${entity}»`);
+    if (!Array.isArray(rows)) throw new Error(`${key}: missing '${entity}'`);
     const kept = rows.map((r, i) =>
       JSON.stringify(pick(r as Record<string, unknown>, EXTRACT_FIELDS[dataset], `${key} #${i}`)),
     );
@@ -166,7 +166,7 @@ export function extractResponse(
     };
   }
   const entries = json.DataSets;
-  if (!Array.isArray(entries)) throw new Error(`${key}: falta «DataSets»`);
+  if (!Array.isArray(entries)) throw new Error(`${key}: missing 'DataSets'`);
   const kept = entries.map((e, i) =>
     pick(e as Record<string, unknown>, CATALOG_FIELDS, `${key} #${i}`),
   );

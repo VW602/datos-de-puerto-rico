@@ -66,10 +66,10 @@ const usgsGenerated = new Date(
   (JSON.parse(usgsRaw) as { metadata: { generated: number } }).metadata.generated,
 ).toISOString();
 
-describe("NWS: alertas", () => {
+describe("NWS: alerts", () => {
   const alerts = normalizeNws(fixture("nws-alerts.json"), IDS).alerts;
 
-  it("lee los campos oficiales de cada alerta, con los nombres del NWS", () => {
+  it("reads the official fields of each alert, with the NWS names", () => {
     const flood = alerts.find((a) => a.event === "Flood Advisory")!;
     expect(flood.id).toMatch(/^urn:oid:/);
     expect(flood.severity).toBe("Minor");
@@ -79,7 +79,7 @@ describe("NWS: alertas", () => {
     for (const a of alerts) expect(Object.keys(a)).toEqual([...NWS_FIELDS]);
   });
 
-  it("guarda la severidad con los términos del NWS y rechaza cualquier otra", () => {
+  it("stores severity with the NWS terms and rejects anything else", () => {
     expect(alerts.map((a) => a.severity)).toEqual(
       expect.arrayContaining(["Extreme", "Minor", "Moderate"]),
     );
@@ -87,10 +87,10 @@ describe("NWS: alertas", () => {
       '"severity": "Minor"',
       '"severity": "Peligroso"',
     );
-    expect(() => normalizeNws(bad, IDS)).toThrow(/severidad/);
+    expect(() => normalizeNws(bad, IDS)).toThrow(/severity/);
   });
 
-  it("municipios solo por los códigos SAME oficiales; zonas marinas y «todo PR» no se adivinan", () => {
+  it("municipios only from the official SAME codes; marine zones and 'all PR' are not guessed", () => {
     const flood = alerts.find((a) => a.event === "Flood Advisory")!;
     expect(flood.geography).toBe("MUNICIPIOS");
     expect(flood.municipios.every((m) => /^72\d{3}$/.test(m))).toBe(true);
@@ -105,7 +105,7 @@ describe("NWS: alertas", () => {
     expect(statewide.municipios).toEqual([]);
   });
 
-  it("una alerta vence cuando NWS dice que vence; una cancelación no está en vigor", () => {
+  it("an alert expires when NWS says it expires; a cancellation is not in effect", () => {
     const flood = alerts.find((a) => a.event === "Flood Advisory")!;
     expect(alertInForce(flood, new Date(Date.parse(flood.expires!) - 60000))).toBe(
       flood.messageType !== "Cancel",
@@ -116,16 +116,16 @@ describe("NWS: alertas", () => {
       /"expires": "[^"]+"/,
       '"expires": "2000-01-01T00:00:00+00:00"',
     );
-    expect(() => normalizeNws(broken, IDS)).toThrow(/expira antes/);
+    expect(() => normalizeNws(broken, IDS)).toThrow(/expires before/);
   });
 
-  it("un ID repetido hace fallar", () => {
+  it("a repeated ID makes it fail", () => {
     const json = JSON.parse(fixture("nws-alerts.json")) as { features: unknown[] };
     json.features.push(json.features[0]);
-    expect(() => normalizeNws(JSON.stringify(json), IDS)).toThrow(/repetida/);
+    expect(() => normalizeNws(JSON.stringify(json), IDS)).toThrow(/duplicate|repeated/);
   });
 
-  it("guarda solo un extracto corto del texto oficial y lo marca", () => {
+  it("stores only a short excerpt of the official text and marks it", () => {
     const long = excerpt("palabra ".repeat(200), 600);
     expect(long.truncated).toBe(true);
     expect(long.text!.length).toBeLessThanOrEqual(601);
@@ -134,14 +134,14 @@ describe("NWS: alertas", () => {
   });
 });
 
-describe("ninguna alerta ≠ fuente caída ≠ copia vieja", () => {
-  it("respuesta correcta con 0 alertas: «no hay alertas activas»", () => {
+describe("no alerts ≠ source down ≠ old copy", () => {
+  it("correct response with 0 alerts: 'no active alerts'", () => {
     const s = asNws(nwsFrom(fixture("nws-empty.json")));
     expect(s.data.alerts).toEqual([]);
     expect(alertsStatus(s, minutesAfter(RETRIEVED, 5)).kind).toBe("NONE");
   });
 
-  it("fuente caída sin copia previa: no se puede confirmar, nunca «ninguna»", () => {
+  it("source down with no previous copy: cannot be confirmed, never 'none'", () => {
     const failed = recordFailure<NwsData>(
       null,
       { at: RETRIEVED, ok: false, error: "HTTP 503 (2 intentos)" },
@@ -156,7 +156,7 @@ describe("ninguna alerta ≠ fuente caída ≠ copia vieja", () => {
     validateNws(failed, IDS);
   });
 
-  it("fuente caída con copia previa: se conserva la última copia buena y su hora", () => {
+  it("source down with a previous copy: the last good copy and its time are kept", () => {
     const good = nwsFrom(fixture("nws-alerts.json"));
     const failed = recordFailure(
       good,
@@ -170,7 +170,7 @@ describe("ninguna alerta ≠ fuente caída ≠ copia vieja", () => {
     validateNws(failed, IDS);
   });
 
-  it("copia vieja con 0 alertas ≠ respuesta actual con 0 alertas", () => {
+  it("old copy with 0 alerts ≠ current response with 0 alerts", () => {
     const s = asNws(nwsFrom(fixture("nws-empty.json")));
     expect(alertsStatus(s, minutesAfter(RETRIEVED, 10)).kind).toBe("NONE");
     expect(freshness(RETRIEVED, minutesAfter(RETRIEVED, 30), FRESHNESS.nws)).toBe("CURRENT");
@@ -180,7 +180,7 @@ describe("ninguna alerta ≠ fuente caída ≠ copia vieja", () => {
     expect(alertsStatus(s, minutesAfter(RETRIEVED, 61)).kind).toBe("UNCONFIRMED");
   });
 
-  it("lo mismo para sismos: 0 eventos ≠ fuente caída ≠ copia vieja", () => {
+  it("same for earthquakes: 0 events ≠ source down ≠ old copy", () => {
     const empty = JSON.stringify({
       type: "FeatureCollection",
       metadata: { generated: Date.parse(RETRIEVED), status: 200, count: 0 },
@@ -200,10 +200,10 @@ describe("ninguna alerta ≠ fuente caída ≠ copia vieja", () => {
   });
 });
 
-describe("USGS: sismos", () => {
+describe("USGS: earthquakes", () => {
   const n = normalizeUsgs(usgsRaw);
 
-  it("solo la región documentada, con coordenadas, magnitud y profundidad tal como las da el USGS", () => {
+  it("only the documented region, with coordinates, magnitude and depth as USGS gives them", () => {
     expect(n.worldCount).toBe(13);
     expect(n.events.length).toBe(10);
     for (const e of n.events) {
@@ -226,22 +226,24 @@ describe("USGS: sismos", () => {
     expect(n.events[0].depthKm).toBe(raw.geometry.coordinates[2]);
   });
 
-  it("un dato que el USGS deja vacío sigue vacío; nunca 0", () => {
+  it("a value USGS leaves empty stays empty; never 0", () => {
     const e = n.events.find((x) => x.id === "prtestnullmag")!;
     expect(e.mag).toBeNull();
     expect(e.felt).toBeNull();
     expect(e.sig).toBeNull();
   });
 
-  it("un evento repetido o fuera de rango hace fallar", () => {
+  it("a repeated or out-of-range event makes it fail", () => {
     const json = JSON.parse(usgsRaw) as { features: unknown[]; metadata: { count: number } };
     json.features.push(json.features[0]);
     json.metadata.count += 1;
-    expect(() => normalizeUsgs(JSON.stringify(json))).toThrow(/repetido/);
-    expect(() => normalizeUsgs(usgsRaw.replace(/"mag": [0-9.]+/, '"mag": 42'))).toThrow(/magnitud/);
+    expect(() => normalizeUsgs(JSON.stringify(json))).toThrow(/duplicate|repeated/);
+    expect(() => normalizeUsgs(usgsRaw.replace(/"mag": [0-9.]+/, '"mag": 42'))).toThrow(
+      /magnitude/,
+    );
   });
 
-  it("ventanas de 24 horas y 7 días medidas desde la hora de la copia, no desde el reloj de quien mira", () => {
+  it("24-hour and 7-day windows measured from the copy's time, not from the viewer's clock", () => {
     const s = asUsgs(usgsFrom(usgsRaw, usgsGenerated));
     const day = withinHours(s.data.events, usgsGenerated, 24);
     const week = withinHours(s.data.events, usgsGenerated, 168);
@@ -251,7 +253,7 @@ describe("USGS: sismos", () => {
     expect(quakesStatus(s, minutesAfter(usgsGenerated, 5)).day).toEqual(day);
   });
 
-  it("la bandera tsunami del USGS se guarda como bandera, nunca como aviso", () => {
+  it("the USGS tsunami flag is stored as a flag, never as a warning", () => {
     const flagged = n.events.find((x) => x.id === "prtesttsunami")!;
     expect(flagged.tsunami).toBe(1);
     expect(Object.keys(flagged)).not.toContain("tsunamiWarning");
@@ -269,8 +271,8 @@ describe("USGS: sismos", () => {
   });
 });
 
-describe("hora de Puerto Rico", () => {
-  it("se muestra en AST (UTC−4, sin horario de verano), sea cual sea la zona del equipo", () => {
+describe("Puerto Rico time", () => {
+  it("shown in AST (UTC−4, no daylight saving), whatever the machine's time zone", () => {
     expect(prTime("2026-10-08T01:38:21.957Z")).toBe(
       "7 oct 2026, 9:38 p. m. hora de Puerto Rico (AST)",
     );
@@ -280,11 +282,11 @@ describe("hora de Puerto Rico", () => {
   });
 });
 
-describe("copias publicadas", () => {
+describe("published copies", () => {
   const nws = JSON.parse(read(NWS_OUTPUT)) as Snapshot<NwsData>;
   const usgs = JSON.parse(read(USGS_OUTPUT)) as Snapshot<UsgsData>;
 
-  it("pasan la validación, con hash del contenido y SHA-256 de la respuesta original", () => {
+  it("pass validation, with content hash and SHA-256 of the original response", () => {
     validateNws(nws, IDS);
     validateUsgs(usgs);
     for (const s of [nws, usgs] as Snapshot<unknown>[]) {
@@ -295,7 +297,7 @@ describe("copias publicadas", () => {
     }
   });
 
-  it("solo campos permitidos: sin texto completo de NWS ni campos del feed que el sitio no usa", () => {
+  it("only allowed fields: no full NWS text or feed fields the site does not use", () => {
     for (const a of nws.data.alerts) expect(Object.keys(a)).toEqual([...NWS_FIELDS]);
     for (const e of usgs.data.events) expect(Object.keys(e)).toEqual([...USGS_FIELDS]);
     const text = read(USGS_OUTPUT);
@@ -306,7 +308,7 @@ describe("copias publicadas", () => {
     expect(Buffer.byteLength(text)).toBeLessThan(200_000);
   });
 
-  it("una copia rota no pasa: futuro, repetidos, fuera de la región, hash", () => {
+  it("a broken copy does not pass: future, repeats, outside the region, hash", () => {
     const s = usgsFrom(usgsRaw, usgsGenerated);
     const tamper = (f: (x: Snapshot<UsgsData>) => void) => {
       const x = structuredClone(s);
@@ -318,15 +320,15 @@ describe("copias publicadas", () => {
       validateUsgs(tamper((x) => (x.data.events[0].time = "2099-01-01T00:00:00.000Z"))),
     ).toThrow();
     expect(() => validateUsgs(tamper((x) => x.data.events.push(x.data.events[0])))).toThrow(
-      /repetido/,
+      /duplicate|repeated/,
     );
-    expect(() => validateUsgs(tamper((x) => (x.data.events[0].latitude = 25)))).toThrow(/región/);
+    expect(() => validateUsgs(tamper((x) => (x.data.events[0].latitude = 25)))).toThrow(/region/);
     const bad = structuredClone(s);
     bad.data.events[0].mag = 1.11;
-    expect(() => validateUsgs(bad)).toThrow(/SHA-256 del contenido/);
+    expect(() => validateUsgs(bad)).toThrow(/content SHA-256/);
   });
 
-  it("normalizar dos veces la misma respuesta da los mismos bytes", () => {
+  it("normalizing the same response twice gives the same bytes", () => {
     const a = stableJson(usgsFrom(usgsRaw, usgsGenerated) as Snapshot<unknown>, "events");
     const b = stableJson(usgsFrom(usgsRaw, usgsGenerated) as Snapshot<unknown>, "events");
     expect(a).toBe(b);
@@ -335,12 +337,12 @@ describe("copias publicadas", () => {
   });
 });
 
-describe("instalación atómica", () => {
+describe("atomic install", () => {
   const dirs: string[] = [];
   afterEach(() => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
-  it("escribe el archivo completo o nada, sin dejar temporales", () => {
+  it("writes the whole file or nothing, leaving no temp files", () => {
     const dir = mkdtempSync(join(tmpdir(), "live-test-"));
     dirs.push(dir);
     const path = join(dir, "current", "nws.json");
@@ -351,8 +353,8 @@ describe("instalación atómica", () => {
   });
 });
 
-describe("el sitio no llama a NWS ni al USGS", () => {
-  it("ningún archivo del sitio pide datos a esas fuentes", () => {
+describe("the site does not call NWS or USGS", () => {
+  it("no site file requests data from those sources", () => {
     const files: string[] = [];
     const walk = (d: string) => {
       for (const name of readdirSync(d)) {

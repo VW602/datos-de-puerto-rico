@@ -28,9 +28,9 @@ const ALLOWED_HOST = "www2.census.gov";
 
 /** Streams the whole official file, hashes every byte, and keeps the header plus PR municipio lines verbatim. */
 async function extract(url: string, geoColumn: (header: string[]) => number) {
-  if (new URL(url).host !== ALLOWED_HOST) throw new Error(`Host no permitido: ${url}`);
+  if (new URL(url).host !== ALLOWED_HOST) throw new Error(`Host not allowed: ${url}`);
   const response = await fetch(url, { headers: { "User-Agent": "puerto-rico-datos/0.1 (https://datos.tn242.com/; census pipeline)" } });
-  if (!response.ok || !response.body) throw new Error(`${url} respondió ${response.status}`);
+  if (!response.ok || !response.body) throw new Error(`${url} responded ${response.status}`);
   const hash = (await import("node:crypto")).createHash("sha256");
   let bytes = 0;
   let pending = "";
@@ -41,7 +41,7 @@ async function extract(url: string, geoColumn: (header: string[]) => number) {
     if (!header) {
       header = line.split("|");
       col = geoColumn(header);
-      if (col < 0) throw new Error(`${url}: no tiene columna GEO_ID`);
+      if (col < 0) throw new Error(`${url}: has no GEO_ID column`);
       kept.push(line);
       return;
     }
@@ -110,7 +110,7 @@ async function main() {
         sha256: sha256(result.content),
         rows: result.rows,
       });
-      console.log(`${result.rows} filas, ${result.upstream.bytes} bytes`);
+      console.log(`${result.rows} rows, ${result.upstream.bytes} bytes`);
     }
     manifest.snapshots.push({
       snapshotId: release.snapshotId,

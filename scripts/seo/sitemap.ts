@@ -58,12 +58,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const content = buildSitemap();
   const target = join(ROOT, SITEMAP_OUTPUT);
   const current = existsSync(target) ? readFileSync(target, "utf8") : null;
-  if (current === content) console.log("Sin cambios.");
+  if (current === content) console.log("No changes.");
   else if (process.argv.includes("--check")) {
-    console.error(`Desactualizado: ${SITEMAP_OUTPUT} (corre node scripts/seo/sitemap.ts)`);
+    console.error(`Out of date: ${SITEMAP_OUTPUT} (run node scripts/seo/sitemap.ts)`);
     process.exit(1);
   } else {
     writeFileSync(target, content);
-    console.log(`Escrito ${SITEMAP_OUTPUT} (${(content.match(/<url>/g) ?? []).length} URLs).`);
+    console.log(`Wrote ${SITEMAP_OUTPUT} (${(content.match(/<url>/g) ?? []).length} URLs).`);
   }
 }

@@ -68,12 +68,12 @@ export function readManifest(root: string): UsaManifest {
 /** Checks the municipio list itself: 78 unique Puerto Rico FIPS codes with names. */
 export function assertMunicipios(list: { id: string; name: string }[]): void {
   if (list.length !== EXPECTED_MUNICIPIOS)
-    throw new Error(`${list.length} municipios (se esperan ${EXPECTED_MUNICIPIOS})`);
+    throw new Error(`${list.length} municipios (expected ${EXPECTED_MUNICIPIOS})`);
   if (new Set(list.map((m) => m.id)).size !== list.length)
-    throw new Error("Código FIPS repetido en la lista de municipios");
+    throw new Error("Duplicate FIPS code in the municipio list");
   for (const { id, name } of list) {
-    if (!/^72\d{3}$/.test(id)) throw new Error(`${id} no es un municipio de Puerto Rico`);
-    if (!name) throw new Error(`${id} sin nombre`);
+    if (!/^72\d{3}$/.test(id)) throw new Error(`${id} is not a Puerto Rico municipio`);
+    if (!name) throw new Error(`${id} without a name`);
   }
 }
 
@@ -116,22 +116,21 @@ export function readSnapshot(root: string): RawSnapshot {
     manifest.fiscalYear,
   );
   if (manifest.planFingerprint !== planFingerprint(planned))
-    throw new Error("La copia se hizo con otro plan de pedidos (huella distinta)");
+    throw new Error("The copy was made with a different request plan (different fingerprint)");
 
   const byKey = new Map<string, { page: number | null; data: unknown }[]>();
   const seenPaths = new Set<string>();
   for (const file of manifest.files) {
-    if (seenPaths.has(file.path))
-      throw new Error(`Archivo repetido en el manifiesto: ${file.path}`);
+    if (seenPaths.has(file.path)) throw new Error(`Duplicate file in the manifest: ${file.path}`);
     seenPaths.add(file.path);
     const bytes = readFileSync(join(root, file.path));
     const actual = sha256(bytes);
     if (actual !== file.sha256)
       throw new Error(
-        `Checksum no coincide para ${file.path}: manifiesto ${file.sha256}, archivo ${actual}`,
+        `Checksum mismatch for ${file.path}: manifest ${file.sha256}, file ${actual}`,
       );
     const data = JSON.parse(bytes.toString("utf8")) as { detail?: unknown };
-    if (data.detail) throw new Error(`${file.path}: la API devolvió un error`);
+    if (data.detail) throw new Error(`${file.path}: the API returned an error`);
     const list = byKey.get(file.key) ?? [];
     list.push({ page: file.page, data });
     byKey.set(file.key, list);
@@ -140,10 +139,10 @@ export function readSnapshot(root: string): RawSnapshot {
   // Every planned request is there, with the exact body, and paged ones are complete.
   const plannedKeys = new Set(planned.map((p) => p.key));
   for (const key of byKey.keys())
-    if (!plannedKeys.has(key)) throw new Error(`Archivo no esperado en la copia: ${key}`);
+    if (!plannedKeys.has(key)) throw new Error(`Unexpected file in the copy: ${key}`);
   for (const request of planned) {
     const files = byKey.get(request.key);
-    if (!files) throw new Error(`Falta el pedido ${request.key}`);
+    if (!files) throw new Error(`Missing request ${request.key}`);
     for (const entry of manifest.files.filter((f) => f.key === request.key)) {
       const expected = request.body
         ? request.paged
@@ -151,18 +150,18 @@ export function readSnapshot(root: string): RawSnapshot {
           : request.body
         : null;
       if (JSON.stringify(entry.body) !== JSON.stringify(expected))
-        throw new Error(`${request.key}: el pedido guardado no es el planificado`);
+        throw new Error(`${request.key}: the stored request is not the planned one`);
       if (entry.endpoint !== request.endpoint || entry.method !== request.method)
         throw new Error(`${request.key}: endpoint distinto`);
     }
     if (request.paged) {
       files.forEach((file, index) => {
-        if (file.page !== index + 1) throw new Error(`${request.key}: páginas incompletas`);
+        if (file.page !== index + 1) throw new Error(`${request.key}: incomplete pages`);
       });
       const last = files[files.length - 1].data as { page_metadata?: { hasNext?: boolean } };
-      if (last.page_metadata?.hasNext) throw new Error(`${request.key}: falta la página siguiente`);
+      if (last.page_metadata?.hasNext) throw new Error(`${request.key}: the next page is missing`);
     } else if (files.length !== 1) {
-      throw new Error(`${request.key}: se esperaba un archivo`);
+      throw new Error(`${request.key}: expected one file`);
     }
   }
   return {
@@ -179,7 +178,7 @@ export function readSnapshot(root: string): RawSnapshot {
 
 const finite = (value: unknown, where: string): number => {
   if (typeof value !== "number" || !Number.isFinite(value))
-    throw new Error(`${where}: monto no numérico (${String(value)})`);
+    throw new Error(`${where}: non-numeric amount (${String(value)})`);
   return value;
 };
 const outlayOf = (value: unknown, where: string): number | null =>
@@ -203,30 +202,29 @@ export type Geo = { byId: Map<string, GeoRow>; noCounty: GeoRow | null; state: G
 /** Rows of a geography response, checked: Puerto Rico only, real municipios, no repeats, finite amounts. */
 function geoRows(snapshot: RawSnapshot, key: string, names: Map<string, string>): Geo {
   const data = snapshot.json(key) as { scope: string; geo_layer: string; results: GeoRow[] };
-  if (data.scope !== "place_of_performance")
-    throw new Error(`${key}: no es por lugar de ejecución`);
+  if (data.scope !== "place_of_performance") throw new Error(`${key}: not by place of performance`);
   const out: Geo = { byId: new Map(), noCounty: null, state: null };
   for (const row of data.results) {
     finite(row.aggregated_amount, `${key} ${row.shape_code}`);
     if ("total_outlays" in row) outlayOf(row.total_outlays, `${key} ${row.shape_code}`);
     if (data.geo_layer === "state") {
       if (row.shape_code !== "PR" || out.state)
-        throw new Error(`${key}: estado inesperado ${row.shape_code}`);
+        throw new Error(`${key}: unexpected status ${row.shape_code}`);
       out.state = row;
       continue;
     }
     if (row.shape_code === "" && row.display_name === null) {
-      if (out.noCounty) throw new Error(`${key}: dos filas sin municipio`);
+      if (out.noCounty) throw new Error(`${key}: two rows without a municipio`);
       out.noCounty = row;
       continue;
     }
     const name = names.get(row.shape_code);
-    if (!name) throw new Error(`${key}: ${row.shape_code} no es un municipio de Puerto Rico`);
+    if (!name) throw new Error(`${key}: ${row.shape_code} is not a Puerto Rico municipio`);
     if (row.display_name !== `${name} Municipio`)
       throw new Error(
-        `${key}: ${row.shape_code} se llama «${row.display_name}», se esperaba «${name} Municipio»`,
+        `${key}: ${row.shape_code} is named '${row.display_name}', expected '${name} Municipio'`,
       );
-    if (out.byId.has(row.shape_code)) throw new Error(`${key}: ${row.shape_code} repetido`);
+    if (out.byId.has(row.shape_code)) throw new Error(`${key}: ${row.shape_code} repeated`);
     out.byId.set(row.shape_code, row);
   }
   return out;
@@ -237,9 +235,9 @@ function categoryRows(snapshot: RawSnapshot, key: string): CategoryRow[] {
   const seen = new Set<string>();
   for (const row of rows) {
     finite(row.amount, `${key} ${row.code}`);
-    if (!row.code) throw new Error(`${key}: fila sin código (${row.name})`);
+    if (!row.code) throw new Error(`${key}: row without a code (${row.name})`);
     const id = `${row.code}|${row.id ?? ""}`;
-    if (seen.has(id)) throw new Error(`${key}: ${row.code} repetido`);
+    if (seen.has(id)) throw new Error(`${key}: ${row.code} repeated`);
     seen.add(id);
   }
   return rows;
@@ -346,7 +344,7 @@ const rank = (entries: [string, number][], limit = TOP): Ranked[] =>
 /** "10/06/2026" → "2026-10-06". */
 export function isoFromUsDate(value: string): string {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
-  if (!match) throw new Error(`Fecha de actualización inválida: ${value}`);
+  if (!match) throw new Error(`Invalid update date: ${value}`);
   return `${match[3]}-${match[1]}-${match[2]}`;
 }
 
@@ -383,7 +381,8 @@ export function classify(all: Geo, procurement: Geo, individuals: Geo, ids: stri
     const r = all.byId.get(id) ?? null;
     const c = procurement.byId.get(id) ?? null;
     const i = individuals.byId.get(id) ?? null;
-    if (!r && (c || i)) throw new Error(`${id}: hay contratos o asistencia a personas sin total`);
+    if (!r && (c || i))
+      throw new Error(`${id}: contracts or assistance to individuals without a total`);
     const recorded = r ? r.aggregated_amount : null;
     const contracts = amountOf(c);
     const indiv = amountOf(i);
@@ -426,7 +425,7 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
   const names = new Map(manifest.municipios.map((m) => [m.id, m.name]));
   const years = Array.from({ length: HISTORY_YEARS }, (_, i) => fy - HISTORY_YEARS + 1 + i);
   if (fy !== latestCompleteFiscalYear(manifest.retrievedAt.slice(0, 10)))
-    throw new Error(`AF ${fy} no es el último año fiscal cerrado al ${manifest.retrievedAt}`);
+    throw new Error(`FY ${fy} is not the latest fiscal year closed as of ${manifest.retrievedAt}`);
 
   // Every time-period filter is one whole federal fiscal year (1 Oct – 30 Sep).
   for (const file of manifest.files) {
@@ -437,7 +436,7 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
       file.body as { filters: { time_period: { start_date: string; end_date: string }[] } }
     ).filters.time_period;
     if (tp.length !== 1 || tp[0].start_date !== start || tp[0].end_date !== end)
-      throw new Error(`${file.key}: el periodo pedido no es el AF completo`);
+      throw new Error(`${file.key}: the requested period is not the full fiscal year`);
   }
 
   const programNames = new Map<string, string>();
@@ -453,7 +452,7 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
       const slice = (s: string): Geo => {
         const county = geoRows(snapshot, `fy${year}/geo-county-transactions-${s}`, names);
         if (county.noCounty)
-          throw new Error(`AF ${year}: fila sin municipio a nivel de transacción`);
+          throw new Error(`FY ${year}: row without a municipio at transaction level`);
         return {
           byId: county.byId,
           noCounty: null,
@@ -461,11 +460,11 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
         };
       };
       const result = classify(slice("all"), slice("procurement"), slice("individuals"), ids);
-      if (result.total === 0) throw new Error(`AF ${year}: falta el total de Puerto Rico`);
+      if (result.total === 0) throw new Error(`FY ${year}: the Puerto Rico total is missing`);
       assertSum(
         GEO_STATES.reduce((a, k) => a + result.states[k], 0),
         result.total,
-        `AF ${year}: estados geográficos vs. total de Puerto Rico`,
+        `FY ${year}: geographic states vs. Puerto Rico total`,
         ids.length * 3 + 2,
       );
       for (const id of ids) {
@@ -506,13 +505,13 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
   assertSum(
     Object.values(byAwardType).reduce((a, b) => a + b, 0),
     current.total,
-    `AF ${fy}: tipos de adjudicación vs. total de Puerto Rico`,
+    `FY ${fy}: award types vs. Puerto Rico total`,
     AWARD_GROUP_KEYS.length,
   );
   assertSum(
     byAwardType.contracts + byAwardType.idvs,
     amountOf(geoRows(snapshot, `fy${fy}/geo-state-transactions-procurement`, names).state),
-    `AF ${fy}: contratos por tipo vs. contratos`,
+    `FY ${fy}: contracts by type vs. contracts`,
     2,
   );
 
@@ -524,13 +523,13 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
     assertSum(
       rows.reduce((a, r) => a + r.aggregated_amount, 0),
       amountOf(state),
-      `AF ${fy}: adjudicaciones (${s}) por municipio vs. Puerto Rico`,
+      `FY ${fy}: adjudicaciones (${s}) by municipio vs. Puerto Rico`,
       rows.length,
     );
     assertSum(
       rows.reduce((a, r) => a + (r.total_outlays ?? 0), 0),
       state?.total_outlays ?? 0,
-      `AF ${fy}: desembolsos (${s}) por municipio vs. Puerto Rico`,
+      `FY ${fy}: desembolsos (${s}) by municipio vs. Puerto Rico`,
       rows.length,
     );
     return { county, state };
@@ -543,7 +542,7 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
   for (const id of ids) {
     const one = geoRows(snapshot, `fy${fy}/municipio/${id}/awards-all`, names);
     if (one.noCounty || one.byId.size > 1 || [...one.byId.keys()].some((k) => k !== id))
-      throw new Error(`${id}: la respuesta de adjudicaciones no es solo de ese municipio`);
+      throw new Error(`${id}: the awards response is not only for that municipio`);
     const row = one.byId.get(id);
     if (row) awardAllById.set(id, row);
     const islandRow = awardAllIsland.byId.get(id);
@@ -553,9 +552,7 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
       (Math.abs(islandRow.aggregated_amount - row.aggregated_amount) > 0.01 ||
         (islandRow.total_outlays ?? null) !== (row.total_outlays ?? null))
     ) {
-      throw new Error(
-        `${id}: adjudicaciones distintas en la respuesta de la isla y la del municipio`,
-      );
+      throw new Error(`${id}: different awards in the island response and the municipio response`);
     }
   }
   const awardAll = {
@@ -570,13 +567,13 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
     assertSum(
       rows.reduce((a, r) => a + r.aggregated_amount, 0),
       amountOf(awardAllState),
-      `AF ${fy}: adjudicaciones (todas) por municipio vs. Puerto Rico`,
+      `FY ${fy}: awards (all) by municipio vs. Puerto Rico`,
       rows.length,
     );
     assertSum(
       rows.reduce((a, r) => a + (r.total_outlays ?? 0), 0),
       awardAllState?.total_outlays ?? 0,
-      `AF ${fy}: desembolsos (todos) por municipio vs. Puerto Rico`,
+      `FY ${fy}: outlays (all) by municipio vs. Puerto Rico`,
       rows.length,
     );
   }
@@ -607,7 +604,7 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
       assertSum(
         total(programsAll),
         m.recorded - m.contracts,
-        `${name}: programas vs. asistencia`,
+        `${name}: programs vs. assistance`,
         programsAll.length + 2,
       );
       assertSum(
@@ -625,16 +622,16 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
       assertSum(
         AWARD_GROUP_KEYS.reduce((a, g) => a + amountOf(types[g].county.byId.get(id)), 0),
         m.recorded,
-        `${name}: tipos de adjudicación vs. total`,
+        `${name}: award types vs. total`,
         AWARD_GROUP_KEYS.length,
       );
     } else if (programsAll.length || agencies.length) {
-      throw new Error(`${name}: hay desglose pero no total`);
+      throw new Error(`${name}: has a breakdown but no total`);
     }
     const indivByCode = new Map(programsIndiv.map((p) => [p.code!, p.amount]));
     for (const code of indivByCode.keys())
       if (!programsAll.some((p) => p.code === code))
-        throw new Error(`${name}: programa a personas ${code} fuera del total`);
+        throw new Error(`${name}: individual program ${code} outside the total`);
     const uncertainPrograms = programsAll.map(
       (p) => [p.code!, p.amount - (indivByCode.get(p.code!) ?? 0)] as [string, number],
     );
@@ -674,10 +671,10 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
       Object.values(c).reduce((a, n) => a + finite(n, `${name}: número de adjudicaciones`), 0);
     const recordedAwards = sumCount(countAll);
     if (countIndiv.contracts || countIndiv.idvs)
-      throw new Error(`${name}: contratos en la asistencia a personas`);
+      throw new Error(`${name}: contracts in assistance to individuals`);
     const attributableAwards = countAll.contracts + countAll.idvs + sumCount(countIndiv);
     if (attributableAwards > recordedAwards)
-      throw new Error(`${name}: más adjudicaciones atribuibles que registradas`);
+      throw new Error(`${name}: more attributable awards than recorded`);
     attributableAwardCount += attributableAwards;
 
     municipios[id] = {
@@ -737,7 +734,7 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
   assertSum(
     GEO_STATES.reduce((a, k) => a + awardStateTotals[k].obligations, 0),
     amountOf(awardAll.state),
-    `AF ${fy}: adjudicaciones por estado geográfico vs. Puerto Rico`,
+    `FY ${fy}: awards by geographic state vs. Puerto Rico`,
     ids.length * 3 + 4,
   );
 
@@ -748,23 +745,23 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
   assertSum(
     total(islandAgencies),
     current.total,
-    `AF ${fy}: agencias vs. total de Puerto Rico`,
+    `FY ${fy}: agencias vs. total de Puerto Rico`,
     islandAgencies.length,
   );
   assertSum(
     total(islandPrograms),
     current.total - byAwardType.contracts - byAwardType.idvs,
-    `AF ${fy}: programas vs. asistencia de Puerto Rico`,
+    `FY ${fy}: programs vs. assistance de Puerto Rico`,
     islandPrograms.length + 2,
   );
   const islandCount = (snapshot.json(`fy${fy}/island/count-all`) as { results: AwardCount })
     .results;
   const islandAwards = Object.values(islandCount).reduce(
-    (a, n) => a + finite(n, "Puerto Rico: número de adjudicaciones"),
+    (a, n) => a + finite(n, "Puerto Rico: number of awards"),
     0,
   );
   if (attributableAwardCount > islandAwards)
-    throw new Error("Más adjudicaciones atribuibles que en todo Puerto Rico");
+    throw new Error("More attributable awards than in all of Puerto Rico");
 
   // Outlays are reported monthly by agencies: the latest period published by the retrieval date.
   const periods = (
@@ -780,16 +777,15 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
     .filter((p) => p.submission_reveal_date <= manifest.retrievedAt)
     .sort((a, b) => a.period_end_date.localeCompare(b.period_end_date));
   const latestPeriod = periods[periods.length - 1];
-  if (!latestPeriod) throw new Error("No hay periodo de reporte publicado");
+  if (!latestPeriod) throw new Error("No reporting period published");
 
   const cdbg = snapshot
     .pages<Record<string, unknown>>("cdbg-dr/awards")
     .map((row) => {
       for (const key of Object.keys(row))
-        if (/recipient/i.test(key))
-          throw new Error(`CDBG: campo de recipiente no esperado (${key})`);
+        if (/recipient/i.test(key)) throw new Error(`CDBG: unexpected recipient field (${key})`);
       if (row["CFDA Number"] !== "14.228")
-        throw new Error(`CDBG: programa inesperado ${String(row["CFDA Number"])}`);
+        throw new Error(`CDBG: unexpected program ${String(row["CFDA Number"])}`);
       const awardId = String(row["Award ID"]);
       const outlays = outlayOf(row["Total Outlays"], `CDBG ${awardId}`);
       return {
@@ -802,7 +798,7 @@ export function buildFunds(root: string): { content: string; data: GeneratedFund
     })
     .sort((a, b) => b.obligated - a.obligated || a.awardId.localeCompare(b.awardId));
   if (new Set(cdbg.map((c) => c.awardId)).size !== cdbg.length)
-    throw new Error("CDBG: adjudicación repetida");
+    throw new Error("CDBG: duplicate award");
 
   const islandRankedAgencies = rank(
     islandAgencies.map((a) => [a.code!, a.amount]),

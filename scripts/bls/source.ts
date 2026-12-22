@@ -40,8 +40,7 @@ export const MEASURE_KEYS = Object.keys(MEASURES) as Measure[];
 
 /** Every LAUS series ID is exactly 20 characters. */
 function checked(id: string): string {
-  if (id.length !== 20)
-    throw new Error(`ID de serie LAUS inválido (${id.length} caracteres): ${id}`);
+  if (id.length !== 20) throw new Error(`Invalid LAUS series ID (${id.length} characters): ${id}`);
   return id;
 }
 
@@ -51,7 +50,7 @@ function checked(id: string): string {
  * Puerto Rico (comparison): LAU + ST + 72 + 11 zeros + measure (e.g. LAUST720000000000003).
  */
 export function municipioSeries(fips: string, measure: Measure): string {
-  if (!/^72\d{3}$/.test(fips)) throw new Error(`FIPS de municipio inválido: ${fips}`);
+  if (!/^72\d{3}$/.test(fips)) throw new Error(`Invalid municipio FIPS: ${fips}`);
   return checked(`LAUCN${fips}00000000${MEASURES[measure]}`);
 }
 

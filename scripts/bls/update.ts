@@ -67,19 +67,19 @@ async function main() {
       body: JSON.stringify(payload),
     });
     const text = await response.text();
-    if (!response.ok) throw new Error(`Lote ${index + 1}: la API respondió ${response.status}`);
+    if (!response.ok) throw new Error(`Batch ${index + 1}: the API responded ${response.status}`);
     const parsed = JSON.parse(text) as {
       status: string;
       message?: string[];
       Results?: { series: { seriesID: string; data: unknown[] }[] };
     };
     if (parsed.status !== "REQUEST_SUCCEEDED")
-      throw new Error(`Lote ${index + 1}: ${parsed.status} ${(parsed.message ?? []).join(" ")}`);
+      throw new Error(`Batch ${index + 1}: ${parsed.status} ${(parsed.message ?? []).join(" ")}`);
     const got = new Map((parsed.Results?.series ?? []).map((s) => [s.seriesID, s.data.length]));
     const absent = request.seriesid.filter((id) => !got.get(id));
-    if (absent.length > 0) throw new Error(`Lote ${index + 1}: faltan series ${absent.join(", ")}`);
+    if (absent.length > 0) throw new Error(`Batch ${index + 1}: missing series ${absent.join(", ")}`);
     bodies.push(text);
-    console.log(`Lote ${index + 1}/${batches.length}: ${request.seriesid.length} series`);
+    console.log(`Batch ${index + 1}/${batches.length}: ${request.seriesid.length} series`);
   }
 
   // Everything arrived: replace the snapshot.
@@ -115,7 +115,7 @@ async function main() {
   if (key) manifest.api = API_V2;
   writeFileSync(join(ROOT, MANIFEST), JSON.stringify(manifest, null, 2) + "\n");
   console.log(
-    `Guardado: ${manifest.batches.length} lotes, ${series.length} series, ${startYear}–${endYear}.`,
+    `Saved: ${manifest.batches.length} batches, ${series.length} series, ${startYear}–${endYear}.`,
   );
 }
 

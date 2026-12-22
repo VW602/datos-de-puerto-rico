@@ -106,7 +106,7 @@ async function main() {
     const raw: CoastRaw = { stations: "", waterLevel: {}, predictions: {}, weather: {} };
     raw.stations = await get("stations", null, STATIONS_URL, true, records);
     const stations = prStations(raw.stations);
-    if (!stations.length) throw new Error("coast: la lista no trae estaciones de Puerto Rico");
+    if (!stations.length) throw new Error("coast: the list has no Puerto Rico stations");
     for (const s of stations) raw.waterLevel[s.id] = await get("water_level", s.id, waterLevelUrl(s.id), true, records);
     const retrievedAt = new Date().toISOString();
     const day = astDay(retrievedAt);
@@ -114,7 +114,7 @@ async function main() {
       try {
         raw.predictions[s.id] = await get("predictions", s.id, predictionsUrl(s.id, day), false, records);
       } catch (error) {
-        console.error(`predictions ${s.id} (opcional) falló: ${error instanceof Error ? error.message : error}`);
+        console.error(`predictions ${s.id} (optional) failed: ${error instanceof Error ? error.message : error}`);
       }
     }
     for (const id of WEATHER_STATIONS) {
@@ -123,13 +123,13 @@ async function main() {
         try {
           raw.weather[id][product] = await get(product, id, weatherUrl(id, product), false, records);
         } catch (error) {
-          console.error(`${product} ${id} (opcional) falló: ${error instanceof Error ? error.message : error}`);
+          console.error(`${product} ${id} (optional) failed: ${error instanceof Error ? error.message : error}`);
         }
       }
     }
     const data = normalizeCoast(raw, retrievedAt);
     if (!data.stations.some((s) => s.waterLevel))
-      throw new Error("coast: ninguna estación de Puerto Rico publicó un nivel de agua");
+      throw new Error("coast: no Puerto Rico station published a water level");
     const snapshot = coastSnapshot({
       retrievedAt,
       lastAttempt: { at: retrievedAt, ok: true, error: null },
@@ -141,9 +141,9 @@ async function main() {
     atomicWrite(join(ROOT, COAST_OUTPUT), stableCoastJson(snapshot));
     const withLevel = data.stations.filter((s) => s.waterLevel);
     console.log(
-      `mar: ${data.stations.length} estaciones de PR, ${withLevel.length} con nivel de agua (${withLevel
+      `coast: ${data.stations.length} PR stations, ${withLevel.length} with a water level (${withLevel
         .map((s) => `${s.id} ${s.waterLevel!.valueText} ft ${s.waterLevel!.observedAt}`)
-        .join("; ")}); con mareas: ${data.stations.filter((s) => s.tides).length}; clima costero: ${
+        .join("; ")}); with tides: ${data.stations.filter((s) => s.tides).length}; coastal weather: ${
         data.weather.length
       }; ${retrievedAt}`,
     );
@@ -152,7 +152,7 @@ async function main() {
     const failed = recordCoastFailure(previous, { at: started, ok: false, error: message.slice(0, 200) });
     atomicWrite(join(ROOT, COAST_OUTPUT), stableCoastJson(failed));
     console.error(
-      `mar: falló (${message}). Se conserva la última copia buena${previous?.retrievedAt ? ` del ${previous.retrievedAt}` : " (no hay ninguna)"}.`,
+      `coast: failed (${message}). The last good copy is kept${previous?.retrievedAt ? ` from ${previous.retrievedAt}` : " (there is none)"}.`,
     );
     process.exit(1);
   }

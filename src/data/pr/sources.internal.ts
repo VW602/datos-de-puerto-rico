@@ -1,6 +1,6 @@
 /**
  * FULL internal registry (data/registry/sources.json): rights evidence,
- * internal notes, endpoints of excluded sources. For tests and tooling only —
+ * internal notes, endpoints of excluded sources. For tests and tooling only;
  * the website must import ./sources.ts (public projection) instead. A test
  * fails if product code imports this file.
  */

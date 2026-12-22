@@ -28,19 +28,19 @@ export function extractPuertoRico(archive: Buffer) {
   for (const name of [...files.keys()].sort()) members[name] = { bytes: files.get(name)!.length, sha256: sha256(files.get(name)!) };
 
   const cpg = files.get(TIGER.members.cpg)?.toString("latin1").trim().toUpperCase();
-  if (cpg !== "UTF-8") throw new Error(`Codificación del .dbf inesperada: ${cpg}`);
+  if (cpg !== "UTF-8") throw new Error(`Unexpected .dbf encoding: ${cpg}`);
   const rows = readDbf(files.get(TIGER.members.dbf)!, "utf8");
   const shapes = readShpPolygons(files.get(TIGER.members.shp)!);
-  if (rows.length !== shapes.length) throw new Error(".dbf y .shp no tienen el mismo número de registros");
-  for (const field of RAW_PROPERTIES) if (!(field in rows[0])) throw new Error(`Falta el atributo ${field}`);
+  if (rows.length !== shapes.length) throw new Error(".dbf and .shp do not have the same number of records");
+  for (const field of RAW_PROPERTIES) if (!(field in rows[0])) throw new Error(`Missing attribute ${field}`);
 
   const selected = rows
     .map((row, i) => ({ row, rings: shapes[i] }))
     .filter(({ row }) => row.__deleted !== "true" && row.STATEFP === PR.stateFips)
     .sort((a, b) => a.row.GEOID.localeCompare(b.row.GEOID));
   for (const { row } of selected) {
-    if (row.GEOID !== `${row.STATEFP}${row.COUNTYFP}`) throw new Error(`GEOID inconsistente: ${row.GEOID}`);
-    if (row.MTFCC !== "G4020" || row.LSAD !== "13") throw new Error(`${row.GEOID} no es un municipio (MTFCC ${row.MTFCC}, LSAD ${row.LSAD})`);
+    if (row.GEOID !== `${row.STATEFP}${row.COUNTYFP}`) throw new Error(`Inconsistent GEOID: ${row.GEOID}`);
+    if (row.MTFCC !== "G4020" || row.LSAD !== "13") throw new Error(`${row.GEOID} is not a municipio (MTFCC ${row.MTFCC}, LSAD ${row.LSAD})`);
   }
   const features = selected.map(({ row, rings }) => {
     const polygons = toPolygons(rings);
@@ -69,10 +69,10 @@ export function extractPuertoRico(archive: Buffer) {
 }
 
 async function main() {
-  if (new URL(TIGER.url).host !== "www2.census.gov") throw new Error(`Host no permitido: ${TIGER.url}`);
-  console.log(`Descargando ${TIGER.url} …`);
+  if (new URL(TIGER.url).host !== "www2.census.gov") throw new Error(`Host not allowed: ${TIGER.url}`);
+  console.log(`Downloading ${TIGER.url} …`);
   const response = await fetch(TIGER.url, { headers: { "User-Agent": "puerto-rico-datos/0.1 (https://datos.tn242.com/; geometry pipeline)" } });
-  if (!response.ok) throw new Error(`${TIGER.url} respondió ${response.status}`);
+  if (!response.ok) throw new Error(`${TIGER.url} responded ${response.status}`);
   const archive = Buffer.from(await response.arrayBuffer());
   const { extract, members, features, vertices, crs } = extractPuertoRico(archive);
   mkdirSync(join(ROOT, RAW_DIR), { recursive: true });
@@ -109,7 +109,7 @@ async function main() {
     },
   };
   writeFileSync(join(ROOT, MANIFEST), JSON.stringify(manifest, null, 2) + "\n");
-  console.log(`Listo: ${features} municipios, ${vertices} vértices. Ahora: npm run data:geo:generate`);
+  console.log(`Done: ${features} municipios, ${vertices} vertices. Now: npm run data:geo:generate`);
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];

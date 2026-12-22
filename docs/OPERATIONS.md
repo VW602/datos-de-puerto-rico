@@ -1,108 +1,108 @@
-# Operación
+# Operations
 
-Cómo se mantienen al día los datos actuales y cómo se despliega el sitio
-(`https://datos.tn242.com/`). Costo mensual requerido: $0 (planes gratuitos de
-Cloudflare y GitHub).
+How current data is kept up to date and how the site is deployed
+(`https://datos.tn242.com/`). Required monthly cost: $0 (Cloudflare and GitHub
+free plans).
 
-## Datos actuales: el reloj, el trabajo y el almacén
+## Current data: the clock, the job and the store
 
 ```
-Cloudflare Cron (Worker datos-scheduler)
-  → GitHub workflow_dispatch de «Live data → KV»
-  → actualizar, normalizar y validar con los scripts del repositorio
+Cloudflare Cron (datos-scheduler Worker)
+  → GitHub workflow_dispatch of "Live data → KV"
+  → update, normalize and validate with the repository scripts
   → Workers KV (datos-live)
-  → rutas /live/*.json del sitio
+  → site routes /live/*.json
 ```
 
-- **El reloj** es el Worker `datos-scheduler` (`infra/datos-scheduler/`). Solo pide a
-  GitHub que corra «Live data → KV»: cada 15 minutos (alertas del NWS, sismos del
-  USGS y costa de NOAA CO-OPS) y en el minuto 7 de cada hora (solo el agua del USGS: las alertas y los sismos
-  se refrescaron 7 minutos antes). No tiene rutas,
-  `workers.dev` está apagado y no lee ni escribe datos. El cron de GitHub no se usa:
-  en una prueba de unas 45 horas, un cron de cada hora corrió solo 7 veces.
-- **El trabajo** es el flujo «Live data → KV» (`live-kv.yml`). Sin `npm ci`, sin
-  compilar y sin desplegar. Publica una fuente solo si la copia se obtuvo en esa
-  corrida, pasa los validadores de siempre y las comprobaciones de lectura del sitio,
-  y es más nueva que la que guarda KV. El agua (copia y series) va en un solo valor.
-- **El almacén** es Workers KV (`live:nws`, `live:earthquakes`, `live:water`,
-  `live:coast`, y
-  `status:<fuente>` con el estado de la fuente). El sitio sirve el valor de KV si es
-  válido y más nuevo que la copia incluida en el sitio; si no, la copia incluida.
-  `status:<fuente>` se escribe en cada falla y en cada cambio de estado, no en cada
-  éxito repetido (KV gratis permite 1.000 escrituras al día): `since` dice desde cuándo
-  dura el estado; en una falla, `lastAttemptAt` y `lastSuccess` (la copia que KV sigue
-  sirviendo). Cada intento queda en el registro de la corrida en GitHub.
+- **The clock** is the `datos-scheduler` Worker (`infra/datos-scheduler/`). It
+  only asks GitHub to run "Live data → KV": every 15 minutes (NWS alerts, USGS
+  earthquakes and NOAA CO-OPS coast) and at minute 7 of every hour (USGS water only:
+  alerts and earthquakes were refreshed 7 minutes earlier). It has no routes,
+  `workers.dev` is off and it neither reads nor writes data. GitHub cron is not
+  used: in a test of about 45 hours, an hourly cron ran only 7 times.
+- **The job** is the "Live data → KV" workflow (`live-kv.yml`). No `npm ci`, no
+  build and no deploy. It publishes a source only if the copy was retrieved in that
+  run, passes the usual validators and the site's read checks, and is newer than
+  the one KV stores. Water (copy and series) goes in a single value.
+- **The store** is Workers KV (`live:nws`, `live:earthquakes`, `live:water`,
+  `live:coast`, and `status:<source>` with the source's status). The site serves
+  the KV value if it is valid and newer than the copy bundled with the site;
+  otherwise, the bundled copy. `status:<source>` is written on every failure and
+  on every change of state, not on every repeated success (free KV allows 1,000
+  writes a day): `since` says how long the state has lasted; on a failure,
+  `lastAttemptAt` and `lastSuccess` (the copy KV keeps serving). Every attempt is
+  in the run log on GitHub.
 
-**Falla cerrado.** Si una fuente no se actualiza o no valida, o KV falla, no se
-escribe nada para esa fuente: el dato bueno sigue en KV y el sitio dice qué tan viejo
-es. GitHub avisa por correo cuando el flujo falla. Además, un vigilante diario
-(`watchdog.yml`) lee `/live/status.json` y falla si alguna fuente pasa su límite de
-«desactualizado».
+**Fails closed.** If a source does not update or does not validate, or KV fails,
+nothing is written for that source: the good data stays in KV and the site says how
+old it is. GitHub sends an email when the workflow fails. In addition, a daily
+watchdog (`watchdog.yml`) reads `/live/status.json` and fails if any source goes
+past its "stale" limit.
 
-Para refrescar a mano: Actions → «Live data → KV» → Run workflow (`target`:
-`production`; `sources`: `all` para las cuatro fuentes, o una de ellas).
+To refresh by hand: Actions → "Live data → KV" → Run workflow (`target`:
+`production`; `sources`: `all` for all four sources, or one of them).
 
-## Flujos de GitHub Actions
+## GitHub Actions workflows
 
-| Flujo | Cuándo | Qué hace | Aprobación |
+| Workflow | When | What it does | Approval |
 | --- | --- | --- | --- |
-| `CI` (`ci.yml`) | Cada pull request y push a `main` | `npm run check`, compilación de Cloudflare y su revisión | No |
-| `Live data → KV` (`live-kv.yml`) | Por `datos-scheduler` y a mano | Datos actuales → KV, sin desplegar | No |
-| `Deploy application` (`deploy.yml`) | A mano | Compila y despliega el Worker del sitio | Sí (entorno `preview`) |
-| `Slow data (review branch)` (`slow.yml`) | A mano | BLS, FEMA y/o USAspending → rama `data/slow-<corrida>` para revisar | Sí (entorno `slow-data`) |
-| `Watchdog` (`watchdog.yml`) | Una vez al día (13:17 UTC) y a mano | Lee `/live/status.json`; falla si hay datos desactualizados | No |
+| `CI` (`ci.yml`) | Every pull request and push to `main` | `npm run check`, Cloudflare build and its check | No |
+| `Live data → KV` (`live-kv.yml`) | By `datos-scheduler` and by hand | Current data → KV, no deploy | No |
+| `Deploy application` (`deploy.yml`) | By hand | Builds and deploys the site Worker | Yes (`preview` environment) |
+| `Slow data (review branch)` (`slow.yml`) | By hand | BLS, FEMA and/or USAspending → branch `data/slow-<run>` for review | Yes (`slow-data` environment) |
+| `Watchdog` (`watchdog.yml`) | Once a day (13:17 UTC) and by hand | Reads `/live/status.json`; fails if data is stale | No |
 
-Lo que despliega o sube ramas necesita aprobación, así que el token del reloj (que
-puede disparar flujos) no puede desplegar por su cuenta.
+Anything that deploys or pushes branches needs approval, so the clock's token
+(which can trigger workflows) cannot deploy on its own.
 
-## Censo y TIGER/Line (a mano, una vez al año)
+## Census and TIGER/Line (by hand, once a year)
 
-No se automatizan. El Censo publica el ACS de 5 años cada diciembre; TIGER/Line, una
-edición al año.
+They are not automated. The Census Bureau publishes the 5-year ACS every December;
+TIGER/Line, one edition a year.
 
-1. En una rama nueva, cambiar la edición en `scripts/census/releases.ts` o en
+1. On a new branch, change the release in `scripts/census/releases.ts` or in
    `scripts/geo/source.ts`.
-2. `npm run data:census:update` o `npm run data:geo:update` (solo
+2. `npm run data:census:update` or `npm run data:geo:update` (only
    `www2.census.gov`).
-3. `npm run data:census:generate -- --allow-changes` o
-   `npm run data:geo:generate -- --allow-changes`, y revisar el cambio.
-4. `npm run data:registry:generate` y `npm run check`.
-5. Pull request; `CI` tiene que pasar.
+3. `npm run data:census:generate -- --allow-changes` or
+   `npm run data:geo:generate -- --allow-changes`, and review the change.
+4. `npm run data:registry:generate` and `npm run check`.
+5. Pull request; `CI` has to pass.
 
 ## Cloudflare
 
-- Worker `datos-de-puerto-rico` en `datos.tn242.com`, desplegado por «Deploy
-  application» desde la salida de `npm run build:cloudflare`. Fecha de
-  compatibilidad fija `2026-10-08`; la revisa `npm run check:cloudflare`, que también
-  exige el KV `LIVE_DATA` y ningún Cron Trigger en este Worker.
-- El Worker del sitio solo responde en `datos.tn242.com`: `workers_dev` y
-  `preview_urls` están apagados en `vite.config.ts` (y `check:cloudflare` lo exige).
-- Worker `datos-scheduler`: dos Cron Triggers, sin rutas ni `workers.dev`.
-- Las rutas `/live/*` se guardan 60 segundos en la caché de Cloudflare (Cache API).
-  Cloudflare le pone a lo que sale de esa caché el «Browser Cache TTL» de la zona
-  (4 horas por omisión); el Worker vuelve a poner `max-age=60` en cada respuesta, para
-  que el navegador no guarde datos actuales por horas.
-- HSTS: `max-age=86400`, solo este dominio (sin `includeSubDomains`) y sin `preload`.
-  Lo envía el Worker, así que `tn242.com` y `www` no cambian. Para subirlo: una
-  semana (`604800`), luego seis meses (`15552000`), cada paso tras confirmar que todo
-  sigue en HTTPS.
-- La imagen para compartir (`public/og.png`, 1200×630) son los contornos de los 78
-  municipios de `data/generated/municipios.geometry.json` y el nombre del sitio, sin
-  cifras; sirve igual en español y en inglés.
-- Sin analíticas: una regla de configuración de la zona apaga RUM para
-  `datos.tn242.com`.
+- Worker `datos-de-puerto-rico` at `datos.tn242.com`, deployed by "Deploy
+  application" from the output of `npm run build:cloudflare`. Compatibility date
+  pinned to `2026-10-08`; `npm run check:cloudflare` checks it, and also requires
+  the `LIVE_DATA` KV and no Cron Trigger on this Worker.
+- The site Worker only answers at `datos.tn242.com`: `workers_dev` and
+  `preview_urls` are off in `vite.config.ts` (and `check:cloudflare` requires
+  it).
+- Worker `datos-scheduler`: two Cron Triggers, no routes and no `workers.dev`.
+- The `/live/*` routes are cached for 60 seconds in Cloudflare's cache (Cache
+  API). Cloudflare applies the zone's "Browser Cache TTL" (4 hours by default) to
+  what comes out of that cache; the Worker sets `max-age=60` again on every
+  response, so the browser does not keep current data for hours.
+- HSTS: `max-age=86400`, this domain only (no `includeSubDomains`) and no
+  `preload`. The Worker sends it, so `tn242.com` and `www` do not change. To
+  raise it: one week (`604800`), then six months (`15552000`), each step after
+  confirming everything is still on HTTPS.
+- The share image (`public/og.png`, 1200×630) is the outlines of the 78
+  municipalities from `data/generated/municipios.geometry.json` and the site name,
+  with no figures; it works the same in Spanish and English.
+- No analytics: a zone configuration rule turns off RUM for `datos.tn242.com`.
 
-## Secretos (solo nombres)
+## Secrets (names only)
 
-| Nombre | Dónde | Para qué |
+| Name | Where | What for |
 | --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Entorno `preview` | Desplegar el Worker del sitio (*Workers Scripts: Edit*) |
-| `CLOUDFLARE_KV_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Entorno `live-data` | Escribir en KV (*Workers KV Storage: Edit*) |
-| `GITHUB_DISPATCH_TOKEN` | Secreto del Worker `datos-scheduler` | Disparar «Live data → KV» (token de GitHub de grano fino, solo este repositorio, *Actions: Read and write*) |
-| `BLS_API_KEY` (opcional) | Repositorio | Clave gratuita de BLS para la API v2 |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `preview` environment | Deploy the site Worker (*Workers Scripts: Edit*) |
+| `CLOUDFLARE_KV_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `live-data` environment | Write to KV (*Workers KV Storage: Edit*) |
+| `GITHUB_DISPATCH_TOKEN` | `datos-scheduler` Worker secret | Trigger "Live data → KV" (fine-grained GitHub token, this repository only, *Actions: Read and write*) |
+| `BLS_API_KEY` (optional) | Repository | Free BLS key for the v2 API |
 
-Los entornos solo aceptan corridas desde `main`. Rotación del token del reloj: crear
-uno nuevo, en `infra/datos-scheduler/` correr
-`npx wrangler secret put GITHUB_DISPATCH_TOKEN --config ./wrangler.jsonc`, confirmar la
-siguiente corrida y revocar el anterior. El `--config` es necesario: sin él, Wrangler
-encuentra la configuración generada del sitio en `.wrangler/` de la raíz.
+The environments only accept runs from `main`. Rotating the clock token: create a
+new one, in `infra/datos-scheduler/` run
+`npx wrangler secret put GITHUB_DISPATCH_TOKEN --config ./wrangler.jsonc`, confirm
+the next run and revoke the previous one. `--config` is required: without it,
+Wrangler finds the site's generated configuration in `.wrangler/` at the root.

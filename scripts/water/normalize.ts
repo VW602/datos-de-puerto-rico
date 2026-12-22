@@ -183,20 +183,20 @@ export function normalizeWater(
   series: Record<string, HourlySeries> | null;
 } {
   const retrieved = Date.parse(retrievedAt);
-  if (!Number.isFinite(retrieved)) fail("agua: hora de obtención inválida");
+  if (!Number.isFinite(retrieved)) fail("water: invalid retrieval time");
   const activeSince = retrieved - ACTIVE_DAYS * 24 * HOUR;
 
   // Metadata and sites, by ID.
   const meta = new Map<string, Record<string, unknown>>();
   for (const f of raw.meta) {
-    const id = str(f.id) ?? fail("agua: serie sin ID en time-series-metadata");
-    if (meta.has(id)) fail(`agua: serie repetida en time-series-metadata (${id})`);
+    const id = str(f.id) ?? fail("water: series without an ID in time-series-metadata");
+    if (meta.has(id)) fail(`water: duplicate series in time-series-metadata (${id})`);
     meta.set(id, f.properties ?? {});
   }
   const sites = new Map<string, Feature>();
   for (const f of raw.locations) {
-    const id = str(f.id) ?? fail("agua: sitio sin ID en monitoring-locations");
-    if (sites.has(id)) fail(`agua: sitio repetido en monitoring-locations (${id})`);
+    const id = str(f.id) ?? fail("water: site without an ID in monitoring-locations");
+    if (sites.has(id)) fail(`water: duplicate site in monitoring-locations (${id})`);
     sites.set(id, f);
   }
 
@@ -211,14 +211,14 @@ export function normalizeWater(
   const seen = new Set<string>();
   const groups = new Map<string, Candidate[]>();
   for (const [i, f] of raw.latest.entries()) {
-    const p = f.properties ?? fail(`agua: registro #${i} sin propiedades`);
-    const tsid = str(p.time_series_id) ?? fail(`agua: registro #${i} sin serie`);
-    if (seen.has(tsid)) fail(`agua: la serie ${tsid} aparece dos veces en latest-continuous`);
+    const p = f.properties ?? fail(`water: record #${i} no properties`);
+    const tsid = str(p.time_series_id) ?? fail(`water: record #${i} without a series`);
+    if (seen.has(tsid)) fail(`water: series ${tsid} appears twice in latest-continuous`);
     seen.add(tsid);
-    const site = str(p.monitoring_location_id) ?? fail(`agua: serie ${tsid} sin sitio`);
-    const code = str(p.parameter_code) ?? fail(`agua: serie ${tsid} sin parámetro`);
-    const spec = PARAMETER_BY_CODE.get(code) ?? fail(`agua: parámetro no pedido (${code})`);
-    const time = Date.parse(isoUtc(p.time, `agua ${tsid} time`) ?? fail(`agua: ${tsid} sin hora`));
+    const site = str(p.monitoring_location_id) ?? fail(`water: series ${tsid} without a site`);
+    const code = str(p.parameter_code) ?? fail(`water: series ${tsid} without a parameter`);
+    const spec = PARAMETER_BY_CODE.get(code) ?? fail(`water: parameter not requested (${code})`);
+    const time = Date.parse(isoUtc(p.time, `water ${tsid} time`) ?? fail(`water: ${tsid} no time`));
     const key = `${site}|${spec.kind === "RESERVOIR_ELEVATION" ? "ELEV" : code}`;
     groups.set(key, [...(groups.get(key) ?? []), { tsid, site, spec, p, time }]);
   }
@@ -342,7 +342,7 @@ export function normalizeWater(
     }
     const parsed = parseValue(c.p.value);
     if (!parsed.ok) {
-      exclude(one, "INVALID_VALUE", `valor no numérico (${String(c.p.value)})`);
+      exclude(one, "INVALID_VALUE", `non-numeric value (${String(c.p.value)})`);
       continue;
     }
     if (c.time > retrieved + SKEW_MS) {
@@ -406,9 +406,9 @@ export function normalizeWater(
       const p = f.properties ?? {};
       const tsid = str(p.time_series_id);
       if (!tsid || !wanted.has(tsid)) continue;
-      const iso = isoUtc(p.time, `agua ${tsid} serie`);
+      const iso = isoUtc(p.time, `water ${tsid} serie`);
       const parsed = parseValue(p.value);
-      if (!iso || !parsed.ok) fail(`agua: punto inválido en la serie ${tsid}`);
+      if (!iso || !parsed.ok) fail(`water: invalid point in series ${tsid}`);
       points.set(tsid, [
         ...(points.get(tsid) ?? []),
         { time: Date.parse(iso!), text: parsed.ok ? parsed.text : null },
@@ -517,11 +517,11 @@ export function normalizeWater(
   );
   for (const o of observations)
     if (Object.keys(o).join() !== OBSERVATION_FIELDS.join())
-      fail(`agua ${o.timeSeriesId}: campos fuera de la lista permitida`);
+      fail(`water ${o.timeSeriesId}: fields outside the allowlist`);
   const stationList = [...stations.values()].sort((a, b) => a.id.localeCompare(b.id));
   for (const s of stationList)
     if (Object.keys(s).join() !== STATION_FIELDS.join())
-      fail(`agua ${s.id}: campos fuera de la lista permitida`);
+      fail(`water ${s.id}: fields outside the allowlist`);
   const sortedSeries = series
     ? Object.fromEntries(Object.entries(series).sort(([a], [b]) => a.localeCompare(b)))
     : null;
@@ -641,7 +641,7 @@ export function waterSnapshot(args: {
     provenance: {
       requests: args.requests,
       series: args.seriesOk ? "OK" : "UNAVAILABLE",
-      note: "Respuestas exactas solo en la copia local (.cache/live/raw). Requeridas: latest-continuous, time-series-metadata y monitoring-locations. Opcional: continuous (24 horas); si falla, se publican los valores actuales sin series ni tendencias.",
+      note: "Respuestas exactas solo en la copia local (.cache/live/raw). Requeridas: latest-continuous, time-series-metadata y monitoring-locations. Opcional: continuous (24 horas); si falla, se publican los valores actuales without a seriess ni tendencias.",
     },
     rules: {
       activeDays: ACTIVE_DAYS,
@@ -707,7 +707,7 @@ export function recordWaterFailure(
   previous: WaterSnapshot | null,
   attempt: Attempt,
 ): WaterSnapshot {
-  if (attempt.ok) fail("recordWaterFailure: el intento no falló");
+  if (attempt.ok) fail("recordWaterFailure: the attempt did not fail");
   if (previous && previous.retrievedAt) {
     const kept = waterSnapshot({
       retrievedAt: previous.retrievedAt,

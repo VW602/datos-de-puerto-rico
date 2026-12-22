@@ -17,7 +17,7 @@ const bySlug = new Map(DIRECTORY.map((entry) => [entry.slug, entry]));
 const byId = new Map(DIRECTORY.map((entry) => [entry.id, entry]));
 
 if (bySlug.size !== DIRECTORY.length || byId.size !== DIRECTORY.length)
-  throw new Error("Slugs o FIPS de municipios repetidos");
+  throw new Error("Repeated municipio slugs or FIPS");
 
 export const entryBySlug = (slug: string): DirectoryEntry | undefined => bySlug.get(slug);
 export const entryById = (id: string): DirectoryEntry | undefined => byId.get(id);

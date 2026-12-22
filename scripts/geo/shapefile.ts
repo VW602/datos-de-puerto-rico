@@ -9,12 +9,12 @@ import { inflateRawSync } from "node:zlib";
 /** Reads every member of a ZIP archive (stored or deflated). */
 export function unzip(archive: Buffer): Map<string, Buffer> {
   const eocd = archive.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  if (eocd < 0) throw new Error("ZIP sin directorio central");
+  if (eocd < 0) throw new Error("ZIP without a central directory");
   const count = archive.readUInt16LE(eocd + 10);
   let offset = archive.readUInt32LE(eocd + 16);
   const out = new Map<string, Buffer>();
   for (let i = 0; i < count; i += 1) {
-    if (archive.readUInt32LE(offset) !== 0x02014b50) throw new Error("ZIP: entrada del directorio central dañada");
+    if (archive.readUInt32LE(offset) !== 0x02014b50) throw new Error("ZIP: damaged central directory entry");
     const method = archive.readUInt16LE(offset + 10);
     const compressed = archive.readUInt32LE(offset + 20);
     const size = archive.readUInt32LE(offset + 24);
@@ -23,12 +23,12 @@ export function unzip(archive: Buffer): Map<string, Buffer> {
     const commentLength = archive.readUInt16LE(offset + 32);
     const local = archive.readUInt32LE(offset + 42);
     const name = archive.toString("utf8", offset + 46, offset + 46 + nameLength);
-    if (archive.readUInt32LE(local) !== 0x04034b50) throw new Error(`ZIP: encabezado local dañado (${name})`);
+    if (archive.readUInt32LE(local) !== 0x04034b50) throw new Error(`ZIP: damaged local header (${name})`);
     const dataStart = local + 30 + archive.readUInt16LE(local + 26) + archive.readUInt16LE(local + 28);
     const raw = archive.subarray(dataStart, dataStart + compressed);
     const data = method === 0 ? Buffer.from(raw) : method === 8 ? inflateRawSync(raw) : null;
-    if (!data) throw new Error(`ZIP: método de compresión ${method} no soportado (${name})`);
-    if (data.length !== size) throw new Error(`ZIP: tamaño inesperado para ${name}`);
+    if (!data) throw new Error(`ZIP: compression method ${method} not supported (${name})`);
+    if (data.length !== size) throw new Error(`ZIP: unexpected size for ${name}`);
     out.set(name, data);
     offset += 46 + nameLength + extraLength + commentLength;
   }
@@ -72,9 +72,9 @@ export type Ring = [number, number][];
 
 /** Polygon records (shape type 5): one list of rings per record, as stored. */
 export function readShpPolygons(shp: Buffer): Ring[][] {
-  if (shp.readInt32BE(0) !== 9994) throw new Error("No es un archivo .shp");
+  if (shp.readInt32BE(0) !== 9994) throw new Error("Not a .shp file");
   const shapeType = shp.readInt32LE(32);
-  if (shapeType !== 5) throw new Error(`Se esperaba tipo de forma 5 (polígono); es ${shapeType}`);
+  if (shapeType !== 5) throw new Error(`Expected shape type 5 (polygon); got ${shapeType}`);
   const out: Ring[][] = [];
   let o = 100;
   while (o < shp.length) {
@@ -84,7 +84,7 @@ export function readShpPolygons(shp: Buffer): Ring[][] {
     if (type === 0) {
       out.push([]);
     } else {
-      if (type !== 5) throw new Error(`Registro con tipo ${type}`);
+      if (type !== 5) throw new Error(`Record with type ${type}`);
       const parts = shp.readInt32LE(content + 36);
       const points = shp.readInt32LE(content + 40);
       const starts: number[] = [];
@@ -133,9 +133,9 @@ export function toPolygons(rings: Ring[]): Ring[][] {
   const outers = rings.filter((ring) => signedArea2(ring) < 0).map((ring) => [ring]);
   for (const hole of rings.filter((ring) => signedArea2(ring) > 0)) {
     const owner = outers.find((polygon) => pointInRing(hole[0], polygon[0]));
-    if (!owner) throw new Error("Hueco sin polígono que lo contenga");
+    if (!owner) throw new Error("Hole without a polygon containing it");
     owner.push(hole);
   }
-  if (outers.length === 0) throw new Error("Registro sin anillo exterior");
+  if (outers.length === 0) throw new Error("Record without an outer ring");
   return outers;
 }

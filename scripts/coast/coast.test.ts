@@ -191,7 +191,7 @@ describe("coast snapshot", () => {
       predictionsFrom: q.provenance.predictionsFrom,
       data: q.data,
     }).contentSha256;
-    expect(() => validateCoast(q)).toThrow(/calidad/);
+    expect(() => validateCoast(q)).toThrow(/quality/);
   });
 
   it("a failed update keeps the last good copy and records the attempt", () => {

@@ -162,24 +162,24 @@ describe("README release sections", () => {
     expect(readme).not.toMatch(/Nombre provisional/);
   });
 
-  it("Privacidad: no accounts, analytics, tracking cookies or data collection", () => {
-    const s = section("Privacidad");
-    expect(s).toMatch(/No hay cuentas/);
-    expect(s).toMatch(/No hay analíticas ni rastreadores/);
-    expect(s).toMatch(/cookies de rastreo/);
-    expect(s).toMatch(/no recoge ni envía datos/);
+  it("Privacy: no accounts, analytics, tracking cookies or data collection", () => {
+    const s = section("Privacy");
+    expect(s).toMatch(/No accounts/);
+    expect(s).toMatch(/No analytics or trackers/);
+    expect(s).toMatch(/tracking cookies/);
+    expect(s).toMatch(/does not collect or send data/);
     expect(s).toContain("localStorage");
   });
 
-  it("Datos actuales: the four freshness states and last-known-good", () => {
-    const s = section("Datos actuales");
+  it("Current data: the four freshness states and last-known-good", () => {
+    const s = section("Current data");
     for (const state of ["CURRENT", "AGING", "STALE", "UNAVAILABLE"]) expect(s).toContain(state);
-    expect(s).toMatch(/hasta 30 minutos/);
-    expect(s).toMatch(/se conserva la última copia buena/);
+    expect(s).toMatch(/up to 30 minutes/);
+    expect(s).toMatch(/the last good copy is kept/);
   });
 
-  it("Seguridad links SECURITY.md", () => {
-    expect(section("Seguridad")).toContain("[SECURITY.md](SECURITY.md)");
+  it("Security links SECURITY.md", () => {
+    expect(section("Security")).toContain("[SECURITY.md](SECURITY.md)");
   });
 });
 
@@ -204,7 +204,7 @@ describe("NWS freshness: current up to 30 minutes, aging to 60, stale after", ()
 
   it("documentation says 30 minutes, not 15", () => {
     expect(read("DATA_SOURCES.md")).toContain(
-      "NWS al día hasta 30 minutos, algo atrasado hasta 60",
+      "NWS up to date up to 30 minutes, aging up to 60",
     );
     expect(read("data/registry/sources.json")).toContain(
       "después de 30 minutos se considera algo atrasada y después de 60, desactualizada",

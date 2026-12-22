@@ -1,41 +1,34 @@
-# Seguridad
+# Security
 
-## Cómo reportar una vulnerabilidad
+## How to report a vulnerability
 
-**No abras un issue público.**
+**Do not open a public issue.**
 
-Usa el reporte privado de GitHub: en la página del repositorio, ve a
-**Security → Report a vulnerability**. Solo quien mantiene el proyecto ve el
-reporte. Incluye:
+Use GitHub's private report: on the repository page, go to
+**Security → Report a vulnerability**. Only the maintainer can see the report.
+Include:
 
-- qué encontraste y dónde,
-- cómo reproducirlo,
-- qué impacto crees que tiene.
+- what you found and where,
+- how to reproduce it,
+- what impact you think it has.
 
-Trataré de responder en un plazo de siete días. Cuando haya un arreglo, lo
-publicaré y, si quieres, te daré crédito.
+I'll try to reply within seven days. When there is a fix, I'll publish it and, if
+you want, credit you.
 
-## Qué cubre
+## What is covered
 
-- El código de este repositorio.
-- Los scripts de datos (`scripts/`), que solo se conectan a `www2.census.gov`
-  cuando alguien corre `npm run data:census:update` o `npm run data:geo:update`.
+- The code in this repository.
+- The data scripts (`scripts/`), which only connect to `www2.census.gov` when
+  someone runs `npm run data:census:update` or `npm run data:geo:update`.
 
-## Qué no cubre
+## What is not covered
 
-- Los sitios de las agencias de donde salen los datos. Repórtale esos problemas a
-  cada agencia.
-- Errores en las cifras: eso es una corrección de datos (ver
-  [CONTRIBUTING.md](CONTRIBUTING.md#corregir-un-dato)).
+- The agency websites the data comes from. Report those problems to each agency.
+- Errors in the figures: that is a data correction (see
+  [CONTRIBUTING.md](CONTRIBUTING.md#correcting-a-figure)).
 
-## Notas
+## Notes
 
-- El sitio no tiene cuentas de usuario, no guarda datos personales y no usa base
-  de datos.
-- No subas claves, tokens ni archivos `.env` al repositorio. El proceso del Censo
-  no necesita clave de API.
-
----
-
-**English:** Please report vulnerabilities privately through GitHub (Security →
-Report a vulnerability), not in a public issue.
+- The site has no user accounts, stores no personal data and uses no database.
+- Do not commit keys, tokens or `.env` files to the repository. The Census
+  pipeline does not need an API key.

@@ -318,7 +318,7 @@ describe("observations", () => {
     expect(snap.data.exclusions.listed.some((e) => e.reason === "FUTURE_OBSERVATION")).toBe(true);
     const dup = raw();
     dup.latest = [...dup.latest, dup.latest[0]!];
-    expect(() => normalizeWater(dup, RETRIEVED, IDS)).toThrow(/aparece dos veces/);
+    expect(() => normalizeWater(dup, RETRIEVED, IDS)).toThrow(/appears twice/);
   });
 
   it("station freshness comes from each observation's own time", () => {
@@ -408,7 +408,7 @@ describe("published snapshot", () => {
     (extra.data.observations[0] as unknown as Record<string, unknown>).percentFull = 50;
     expect(() => validateWater(extra, series, IDS)).toThrow();
     const wrongSeries = { ...series, snapshotContentSha256: "0".repeat(64) };
-    expect(() => validateWater(snap, wrongSeries, IDS)).toThrow(/no corresponde/);
+    expect(() => validateWater(snap, wrongSeries, IDS)).toThrow(/does not correspond/);
   });
 
   it("normalizing the fixtures twice gives identical bytes", () => {

@@ -67,29 +67,29 @@ export function featureCollectionJson(header: Record<string, unknown>, features:
 
 /** Checks an official or generated municipio feature list. Throws with the first problem found. */
 export function validateFeatures(features: { id: string; name: string; polygons: Ring[][] }[], label: string): void {
-  if (features.length !== PR.expectedFeatures) throw new Error(`${label}: ${features.length} municipios (se esperan ${PR.expectedFeatures})`);
-  if (new Set(features.map((f) => f.id)).size !== features.length) throw new Error(`${label}: GEOID repetido`);
-  if (new Set(features.map((f) => f.name)).size !== features.length) throw new Error(`${label}: nombre repetido`);
+  if (features.length !== PR.expectedFeatures) throw new Error(`${label}: ${features.length} municipios (expected ${PR.expectedFeatures})`);
+  if (new Set(features.map((f) => f.id)).size !== features.length) throw new Error(`${label}: repeated GEOID`);
+  if (new Set(features.map((f) => f.name)).size !== features.length) throw new Error(`${label}: repeated name`);
   const { minLon, minLat, maxLon, maxLat } = PR.bbox;
   for (const f of features) {
-    if (!new RegExp(`^${PR.stateFips}\\d{3}$`).test(f.id)) throw new Error(`${label}: ${f.id} no es un municipio de Puerto Rico`);
-    if (!f.name) throw new Error(`${label}: ${f.id} sin nombre`);
-    if (f.polygons.length === 0) throw new Error(`${label}: ${f.name} sin geometría`);
+    if (!new RegExp(`^${PR.stateFips}\\d{3}$`).test(f.id)) throw new Error(`${label}: ${f.id} is not a Puerto Rico municipio`);
+    if (!f.name) throw new Error(`${label}: ${f.id} without a name`);
+    if (f.polygons.length === 0) throw new Error(`${label}: ${f.name} without geometry`);
     for (const polygon of f.polygons) {
-      if (polygon.length === 0) throw new Error(`${label}: ${f.name} con polígono vacío`);
+      if (polygon.length === 0) throw new Error(`${label}: ${f.name} with an empty polygon`);
       polygon.forEach((ring, r) => {
-        if (ring.length < 4) throw new Error(`${label}: ${f.name} con anillo de ${ring.length} puntos`);
+        if (ring.length < 4) throw new Error(`${label}: ${f.name} with a ring of ${ring.length} puntos`);
         const [x0, y0] = ring[0];
         const [xn, yn] = ring[ring.length - 1];
-        if (x0 !== xn || y0 !== yn) throw new Error(`${label}: ${f.name} con anillo sin cerrar`);
+        if (x0 !== xn || y0 !== yn) throw new Error(`${label}: ${f.name} with an unclosed ring`);
         for (const [x, y] of ring) {
-          if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error(`${label}: ${f.name} con coordenada no finita`);
-          if (x < minLon || x > maxLon || y < minLat || y > maxLat) throw new Error(`${label}: ${f.name} fuera de Puerto Rico (${x}, ${y})`);
+          if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error(`${label}: ${f.name} with a non-finite coordinate`);
+          if (x < minLon || x > maxLon || y < minLat || y > maxLat) throw new Error(`${label}: ${f.name} outside Puerto Rico (${x}, ${y})`);
         }
         const area = signedArea2(ring);
-        if (area === 0) throw new Error(`${label}: ${f.name} con anillo de área 0`);
-        if (r === 0 && area > 0) throw new Error(`${label}: ${f.name} con anillo exterior en sentido contrario`);
-        if (r > 0 && area < 0) throw new Error(`${label}: ${f.name} con hueco en sentido contrario`);
+        if (area === 0) throw new Error(`${label}: ${f.name} with a zero-area ring`);
+        if (r === 0 && area > 0) throw new Error(`${label}: ${f.name} with an outer ring in the opposite direction`);
+        if (r > 0 && area < 0) throw new Error(`${label}: ${f.name} with a hole in the opposite direction`);
       });
     }
   }
@@ -99,11 +99,11 @@ export function readRaw(root: string): { manifest: GeoManifest; features: RawFea
   const manifest = JSON.parse(readFileSync(join(root, MANIFEST), "utf8")) as GeoManifest;
   const bytes = readFileSync(join(root, manifest.extract.path));
   const actual = sha256(bytes);
-  if (actual !== manifest.extract.sha256) throw new Error(`Checksum no coincide para ${manifest.extract.path}: manifiesto ${manifest.extract.sha256}, archivo ${actual}`);
+  if (actual !== manifest.extract.sha256) throw new Error(`Checksum mismatch for ${manifest.extract.path}: manifest ${manifest.extract.sha256}, file ${actual}`);
   const collection = JSON.parse(bytes.toString("utf8")) as { features: RawFeature[] };
   for (const f of collection.features) {
-    if (f.properties.STATEFP !== PR.stateFips) throw new Error(`Extracto con STATEFP ${f.properties.STATEFP}`);
-    if (f.properties.GEOID !== `${f.properties.STATEFP}${f.properties.COUNTYFP}`) throw new Error(`GEOID inconsistente: ${f.properties.GEOID}`);
+    if (f.properties.STATEFP !== PR.stateFips) throw new Error(`Extract with STATEFP ${f.properties.STATEFP}`);
+    if (f.properties.GEOID !== `${f.properties.STATEFP}${f.properties.COUNTYFP}`) throw new Error(`Inconsistent GEOID: ${f.properties.GEOID}`);
   }
   validateFeatures(
     collection.features.map((f) => ({ id: f.properties.GEOID, name: f.properties.NAME, polygons: polygonsOf(f) })),
@@ -120,10 +120,10 @@ export function identityMismatches(root: string, features: RawFeature[]): string
   const out: string[] = [];
   const tiger = new Map(features.map((f) => [f.properties.GEOID, f.properties.NAME]));
   for (const [id, { name }] of Object.entries(census.municipios)) {
-    if (!tiger.has(id)) out.push(`${id} ${name}: sin geometría`);
-    else if (tiger.get(id) !== name) out.push(`${id}: Censo «${name}» / TIGER «${tiger.get(id)}»`);
+    if (!tiger.has(id)) out.push(`${id} ${name}: no geometry`);
+    else if (tiger.get(id) !== name) out.push(`${id}: Census '${name}' / TIGER '${tiger.get(id)}'`);
   }
-  for (const id of tiger.keys()) if (!census.municipios[id]) out.push(`${id}: geometría sin municipio del Censo`);
+  for (const id of tiger.keys()) if (!census.municipios[id]) out.push(`${id}: geometry without a Census municipio`);
   return out;
 }
 
@@ -145,7 +145,7 @@ export type GeometryReport = {
 export function buildGeometry(root: string): { content: string; report: GeometryReport } {
   const { manifest, features } = readRaw(root);
   const mismatches = identityMismatches(root, features);
-  if (mismatches.length) throw new Error(`La geometría no coincide con los municipios del Censo:\n${mismatches.join("\n")}`);
+  if (mismatches.length) throw new Error(`The geometry does not match the Census municipios:\n${mismatches.join("\n")}`);
 
   const sorted = [...features].sort((a, b) => a.properties.GEOID.localeCompare(b.properties.GEOID));
   const input = sorted.map(polygonsOf);
@@ -155,7 +155,7 @@ export function buildGeometry(root: string): { content: string; report: Geometry
   const out = sorted.map((f, i) => ({ id: f.properties.GEOID, name: f.properties.NAME, polygons: rounded[i] }));
   validateFeatures(out, OUTPUT);
   const crossings = findCrossings(rounded.flat(2));
-  if (crossings > 0) throw new Error(`La simplificación creó ${crossings} cruces de bordes; no se publica`);
+  if (crossings > 0) throw new Error(`Simplification created ${crossings} border crossings; not published`);
 
   let maxAreaChange = 0;
   let before = 0;
@@ -167,7 +167,7 @@ export function buildGeometry(root: string): { content: string; report: Geometry
     after += b;
     maxAreaChange = Math.max(maxAreaChange, Math.abs(b - a) / a);
   });
-  if (maxAreaChange > 0.01) throw new Error(`Un municipio cambió ${(maxAreaChange * 100).toFixed(2)}% de área al simplificar`);
+  if (maxAreaChange > 0.01) throw new Error(`A municipio changed ${(maxAreaChange * 100).toFixed(2)}% of its area when simplified`);
 
   const content = featureCollectionJson(
     {

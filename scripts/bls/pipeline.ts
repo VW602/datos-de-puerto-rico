@@ -95,11 +95,11 @@ export function readBatches(root: string, manifest: BlsManifest): ApiResponse[] 
     const actual = sha256(bytes);
     if (actual !== batch.sha256)
       throw new Error(
-        `Checksum no coincide para ${batch.path}: manifiesto ${batch.sha256}, archivo ${actual}`,
+        `Checksum mismatch for ${batch.path}: manifest ${batch.sha256}, file ${actual}`,
       );
     const parsed = JSON.parse(bytes.toString("utf8")) as ApiResponse;
     if (parsed.status !== "REQUEST_SUCCEEDED")
-      throw new Error(`${batch.path}: la API respondió ${parsed.status}`);
+      throw new Error(`${batch.path}: the API responded ${parsed.status}`);
     return parsed;
   });
 }
@@ -109,14 +109,14 @@ const monthKey = (year: string, period: string) => `${year}-${period.slice(1)}`;
 /** Checks the municipio list itself: 78 unique Puerto Rico FIPS codes with names. */
 export function assertMunicipios(list: { id: string; name: string }[]): void {
   if (list.length !== EXPECTED_MUNICIPIOS)
-    throw new Error(`${list.length} municipios (se esperan ${EXPECTED_MUNICIPIOS})`);
+    throw new Error(`${list.length} municipios (expected ${EXPECTED_MUNICIPIOS})`);
   const ids = new Set(list.map((m) => m.id));
-  if (ids.size !== list.length) throw new Error("Código FIPS repetido en la lista de municipios");
+  if (ids.size !== list.length) throw new Error("Duplicate FIPS code in the municipio list");
   if (new Set(list.map((m) => m.name)).size !== list.length)
-    throw new Error("Nombre repetido en la lista de municipios");
+    throw new Error("Duplicate name in the municipio list");
   for (const { id, name } of list) {
-    if (!/^72\d{3}$/.test(id)) throw new Error(`${id} no es un municipio de Puerto Rico`);
-    if (!name) throw new Error(`${id} sin nombre`);
+    if (!/^72\d{3}$/.test(id)) throw new Error(`${id} is not a Puerto Rico municipio`);
+    if (!name) throw new Error(`${id} without a name`);
   }
 }
 
@@ -138,21 +138,21 @@ export function buildLaus(root: string): { content: string; data: GeneratedLaus 
   const requested = manifest.batches.flatMap((b) => b.request.seriesid);
   if ([...requested].sort().join() !== [...expected].sort().join()) {
     throw new Error(
-      "Las series pedidas no son las 4 medidas de Puerto Rico y de los 78 municipios",
+      "The requested series are not the 4 measures of Puerto Rico and the 78 municipios",
     );
   }
 
   const bySeries = new Map<string, ApiSeries>();
   for (const response of responses) {
     for (const series of response.Results?.series ?? []) {
-      if (bySeries.has(series.seriesID)) throw new Error(`Serie repetida: ${series.seriesID}`);
+      if (bySeries.has(series.seriesID)) throw new Error(`Repeated series: ${series.seriesID}`);
       bySeries.set(series.seriesID, series);
     }
   }
   for (const id of expected) {
     const series = bySeries.get(id);
     if (!series || series.data.length === 0)
-      throw new Error(`Falta la serie ${id} (o vino sin datos)`);
+      throw new Error(`Missing series ${id} (or came without data)`);
   }
 
   // Monthly points only (M13 is an annual average), validated.
@@ -162,10 +162,10 @@ export function buildLaus(root: string): { content: string; data: GeneratedLaus 
     for (const point of bySeries.get(id)!.data) {
       if (point.period === "M13") continue;
       if (!/^M(0[1-9]|1[0-2])$/.test(point.period))
-        throw new Error(`${id}: periodo inválido ${point.period}`);
+        throw new Error(`${id}: invalid period ${point.period}`);
       const year = Number(point.year);
       if (!Number.isInteger(year) || year < manifest.startYear || year > manifest.endYear) {
-        throw new Error(`${id}: año fuera de lo pedido ${point.year}`);
+        throw new Error(`${id}: year outside the requested range ${point.year}`);
       }
       map.set(monthKey(point.year, point.period), point);
     }
@@ -178,7 +178,7 @@ export function buildLaus(root: string): { content: string; data: GeneratedLaus 
   const ahead = expected.filter((_, i) => latestBySeries[i] !== latest);
   if (ahead.length > 0) {
     throw new Error(
-      `Las series no terminan en el mismo mes (${latest}); adelantadas: ${ahead.slice(0, 5).join(", ")}`,
+      `The series do not end in the same month (${latest}); adelantadas: ${ahead.slice(0, 5).join(", ")}`,
     );
   }
 
@@ -219,7 +219,7 @@ export function buildLaus(root: string): { content: string; data: GeneratedLaus 
       for (const m of ["laborForce", "employment", "unemployment"] as const) {
         const v = values[m][i];
         if (v != null && (v < 0 || !Number.isInteger(v)))
-          throw new Error(`${series[m]} ${month}: conteo inválido (${v})`);
+          throw new Error(`${series[m]} ${month}: invalid count (${v})`);
       }
       const { laborForce, employment, unemployment } = {
         laborForce: values.laborForce[i],
@@ -233,7 +233,7 @@ export function buildLaus(root: string): { content: string; data: GeneratedLaus 
         employment + unemployment !== laborForce
       ) {
         throw new Error(
-          `${series.laborForce} ${month}: empleo + desempleo no suma la fuerza laboral`,
+          `${series.laborForce} ${month}: employed + unemployed does not add up to the labor force`,
         );
       }
     }

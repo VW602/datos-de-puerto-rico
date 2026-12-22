@@ -68,12 +68,12 @@ export function readManifest(root: string): FemaManifest {
 
 export function assertMunicipios(list: { id: string; name: string }[]): void {
   if (list.length !== EXPECTED_MUNICIPIOS)
-    throw new Error(`${list.length} municipios (se esperan ${EXPECTED_MUNICIPIOS})`);
+    throw new Error(`${list.length} municipios (expected ${EXPECTED_MUNICIPIOS})`);
   if (new Set(list.map((m) => m.id)).size !== list.length)
-    throw new Error("Código FIPS repetido en la lista de municipios");
+    throw new Error("Duplicate FIPS code in the municipio list");
   for (const { id, name } of list) {
-    if (!/^72\d{3}$/.test(id)) throw new Error(`${id} no es un municipio de Puerto Rico`);
-    if (!name) throw new Error(`${id} sin nombre`);
+    if (!/^72\d{3}$/.test(id)) throw new Error(`${id} is not a Puerto Rico municipio`);
+    if (!name) throw new Error(`${id} without a name`);
   }
 }
 
@@ -91,37 +91,36 @@ export function readSnapshot(root: string): Snapshot {
   assertMunicipios(manifest.municipios);
   const planned = planRequests();
   if (manifest.planFingerprint !== planFingerprint(planned))
-    throw new Error("La copia se hizo con otro plan de pedidos (huella distinta)");
+    throw new Error("The copy was made with a different request plan (different fingerprint)");
 
   const byKey = new Map<string, { page: number | null; data: Record<string, unknown> }[]>();
   const seen = new Set<string>();
   for (const file of manifest.files) {
-    if (seen.has(file.path)) throw new Error(`Archivo repetido en el manifiesto: ${file.path}`);
+    if (seen.has(file.path)) throw new Error(`Duplicate file in the manifest: ${file.path}`);
     seen.add(file.path);
     const bytes = readFileSync(join(root, file.path));
-    if (bytes.length !== file.bytes) throw new Error(`Tamaño no coincide para ${file.path}`);
+    if (bytes.length !== file.bytes) throw new Error(`Size mismatch for ${file.path}`);
     const actual = sha256(bytes);
     if (actual !== file.sha256)
       throw new Error(
-        `Checksum no coincide para ${file.path}: manifiesto ${file.sha256}, archivo ${actual}`,
+        `Checksum mismatch for ${file.path}: manifest ${file.sha256}, file ${actual}`,
       );
     if (!/^[0-9a-f]{64}$/.test(file.rawSha256))
-      throw new Error(`${file.path}: falta el SHA-256 de la respuesta original`);
+      throw new Error(`${file.path}: the SHA-256 of the original response is missing`);
     const text = bytes.toString("utf8");
     // Only allowlisted fields: the extract of the extract must be itself.
     const request = planned.find((p) => p.key === file.key);
-    if (!request) throw new Error(`Archivo no esperado en la copia: ${file.key}`);
+    if (!request) throw new Error(`Unexpected file in the copy: ${file.key}`);
     const again = extractResponse(text, file.key, request.dataset);
     if (again.text !== text)
-      throw new Error(
-        `${file.path}: no es un extracto limpio (campos fuera de la lista permitida)`,
-      );
+      throw new Error(`${file.path}: is not a clean extract (fields outside the allowlist)`);
     if (again.records !== file.records)
-      throw new Error(`${file.path}: número de registros distinto del manifiesto`);
+      throw new Error(`${file.path}: record count differs from the manifest`);
     const data = JSON.parse(text) as Record<string, unknown>;
-    if (data.extract !== EXTRACT_NOTE) throw new Error(`${file.path}: falta la marca de extracto`);
+    if (data.extract !== EXTRACT_NOTE)
+      throw new Error(`${file.path}: the extract marker is missing`);
     for (const field of FORBIDDEN_FIELDS)
-      if (text.includes(`"${field}"`)) throw new Error(`${file.path}: campo no permitido ${field}`);
+      if (text.includes(`"${field}"`)) throw new Error(`${file.path}: field not allowed ${field}`);
     const list = byKey.get(file.key) ?? [];
     list.push({ page: file.page, data });
     byKey.set(file.key, list);
@@ -129,10 +128,10 @@ export function readSnapshot(root: string): Snapshot {
 
   const plannedKeys = new Set(planned.map((p) => p.key));
   for (const key of byKey.keys())
-    if (!plannedKeys.has(key)) throw new Error(`Archivo no esperado en la copia: ${key}`);
+    if (!plannedKeys.has(key)) throw new Error(`Unexpected file in the copy: ${key}`);
   for (const request of planned) {
     const files = byKey.get(request.key);
-    if (!files) throw new Error(`Falta el pedido ${request.key}`);
+    if (!files) throw new Error(`Missing request ${request.key}`);
     for (const entry of manifest.files.filter((f) => f.key === request.key)) {
       const expected = request.paged
         ? { ...request.params, $skip: String(((entry.page ?? 1) - 1) * PAGE_SIZE) }
@@ -141,31 +140,30 @@ export function readSnapshot(root: string): Snapshot {
         JSON.stringify(Object.entries(entry.params).sort()) !==
         JSON.stringify(Object.entries(expected).sort())
       ) {
-        throw new Error(`${request.key}: el pedido guardado no es el planificado`);
+        throw new Error(`${request.key}: the stored request is not the planned one`);
       }
       if (entry.endpoint !== request.endpoint) throw new Error(`${request.key}: endpoint distinto`);
     }
     if (!request.paged) {
-      if (files.length !== 1) throw new Error(`${request.key}: se esperaba un archivo`);
+      if (files.length !== 1) throw new Error(`${request.key}: expected one file`);
       continue;
     }
     // Paged: pages 1..n, each reporting the same count, and the records add up to it.
     const name = DATASETS[request.dataset!].name;
     files.forEach((f, i) => {
-      if (f.page !== i + 1) throw new Error(`${request.key}: páginas incompletas`);
+      if (f.page !== i + 1) throw new Error(`${request.key}: incomplete pages`);
     });
     const counts = new Set(files.map((f) => (f.data.metadata as { count: number }).count));
     if (counts.size !== 1)
       throw new Error(
-        `${request.key}: las páginas reportan totales distintos (${[...counts].join(", ")}); el dataset cambió durante la descarga`,
+        `${request.key}: the pages report different totals (${[...counts].join(", ")}); the dataset changed during the download`,
       );
     const count = [...counts][0];
     for (const f of manifest.files.filter((x) => x.key === request.key))
       if (f.sourceCount !== count)
-        throw new Error(`${request.key}: el manifiesto y el extracto no dicen el mismo total`);
+        throw new Error(`${request.key}: the manifest and the extract do not give the same total`);
     const rows = files.reduce((a, f) => a + (f.data[name] as unknown[]).length, 0);
-    if (rows !== count)
-      throw new Error(`${request.key}: ${rows} registros, OpenFEMA dice ${count}`);
+    if (rows !== count) throw new Error(`${request.key}: ${rows} records, OpenFEMA says ${count}`);
   }
   return {
     manifest,
@@ -175,9 +173,9 @@ export function readSnapshot(root: string): Snapshot {
       ),
     catalog: (key) => {
       const entry = (byKey.get(`catalog/${key}`)![0].data.DataSets as Record<string, unknown>[])[0];
-      if (!entry) throw new Error(`catalog/${key}: sin entrada`);
+      if (!entry) throw new Error(`catalog/${key}: no entry`);
       if (entry.name !== DATASETS[key].name || entry.version !== DATASETS[key].version)
-        throw new Error(`catalog/${key}: no es la versión fijada`);
+        throw new Error(`catalog/${key}: not the pinned version`);
       return entry;
     },
   };
@@ -197,12 +195,12 @@ export const tolerance = (items: number) => 0.01 + 0.005 * items;
 export function amount(value: unknown, where: string): number | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== "number" || !Number.isFinite(value))
-    fail(`${where}: monto no numérico (${String(value)})`);
+    fail(`${where}: non-numeric amount (${String(value)})`);
   return value as number;
 }
 function count(value: unknown, where: string): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0)
-    fail(`${where}: conteo inválido (${String(value)})`);
+    fail(`${where}: invalid count (${String(value)})`);
   return value as number;
 }
 function isoDay(value: unknown, where: string): string | null {
@@ -212,12 +210,12 @@ function isoDay(value: unknown, where: string): string | null {
     !/^\d{4}-\d{2}-\d{2}(T|$)/.test(value) ||
     Number.isNaN(Date.parse(value))
   )
-    fail(`${where}: fecha inválida (${String(value)})`);
+    fail(`${where}: invalid date (${String(value)})`);
   return (value as string).slice(0, 10);
 }
 function disasterNumber(value: unknown, where: string): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 9999)
-    fail(`${where}: número de desastre inválido (${String(value)})`);
+    fail(`${where}: invalid disaster number (${String(value)})`);
   return value as number;
 }
 
@@ -391,21 +389,20 @@ export function buildFema(root: string): {
   );
   const seenAreas = new Set<string>();
   for (const r of snapshot.records("declarations")) {
-    const n = disasterNumber(r.disasterNumber, "Declaración");
+    const n = disasterNumber(r.disasterNumber, "Declaration");
     if (r.state !== "PR" || r.fipsStateCode !== "72")
-      fail(`Declaración ${n}: no es de Puerto Rico`);
+      fail(`Declaration ${n}: not from Puerto Rico`);
     const declaration = String(r.femaDeclarationString);
     if (!new RegExp(`^(DR|EM|FM)-${n}-PR$`).test(declaration))
-      fail(`Declaración ${n}: identificador inválido ${declaration}`);
+      fail(`Declaration ${n}: invalid identifier ${declaration}`);
     if (!declaration.startsWith(String(r.declarationType)))
-      fail(`Declaración ${n}: tipo ${String(r.declarationType)} no coincide con ${declaration}`);
+      fail(`Declaration ${n}: type ${String(r.declarationType)} does not match ${declaration}`);
     const area = String(r.designatedArea);
-    if (seenAreas.has(`${n}|${area}`)) fail(`Declaración ${n}: ${area} repetida`);
+    if (seenAreas.has(`${n}|${area}`)) fail(`Declaration ${n}: ${area} repeated`);
     seenAreas.add(`${n}|${area}`);
-    const begin = isoDay(r.incidentBeginDate, `Declaración ${n}`);
-    const end = isoDay(r.incidentEndDate, `Declaración ${n}`);
-    if (begin && end && end < begin)
-      fail(`Declaración ${n}: el incidente termina antes de empezar`);
+    const begin = isoDay(r.incidentBeginDate, `Declaration ${n}`);
+    const end = isoDay(r.incidentEndDate, `Declaration ${n}`);
+    if (begin && end && end < begin) fail(`Declaration ${n}: the incident ends before it starts`);
     const flags: [boolean, boolean, boolean, boolean] = [
       r.ihProgramDeclared === true,
       r.iaProgramDeclared === true,
@@ -419,16 +416,16 @@ export function buildFema(root: string): {
       type: String(r.declarationType),
       title: (r.declarationTitle as string | null) ?? null,
       incidentType: (r.incidentType as string | null) ?? null,
-      declarationDate: isoDay(r.declarationDate, `Declaración ${n}`),
+      declarationDate: isoDay(r.declarationDate, `Declaration ${n}`),
       incidentBegin: begin,
       incidentEnd: end,
-      closeoutDate: isoDay(r.disasterCloseoutDate, `Declaración ${n}`),
+      closeoutDate: isoDay(r.disasterCloseoutDate, `Declaration ${n}`),
     };
     const existing = disasters.get(key);
     if (existing) {
       for (const [k, v] of Object.entries(fields))
         if ((existing as Record<string, unknown>)[k] !== v)
-          fail(`Declaración ${n}: ${k} distinto entre áreas`);
+          fail(`Declaration ${n}: ${k} differs between areas`);
     } else {
       disasters.set(key, {
         key,
@@ -453,7 +450,7 @@ export function buildFema(root: string): {
     }
     const g = geo.county(area, r.fipsCountyCode);
     if (g.state !== "MUNICIPIO_ATTRIBUTABLE")
-      fail(`Declaración ${n}: área designada desconocida ${area} (${String(r.fipsCountyCode)})`);
+      fail(`Declaration ${n}: unknown designated area ${area} (${String(r.fipsCountyCode)})`);
     designations.get(g.municipio!)![key] = flags;
     d.designatedMunicipios += 1;
   }
@@ -528,14 +525,14 @@ export function buildFema(root: string): {
   const damageCategories: Record<string, string> = {};
   const seenProjects = new Set<string>();
   for (const r of snapshot.records("publicAssistance")) {
-    const n = disasterNumber(r.disasterNumber, "Asistencia Pública");
-    const where = `Asistencia Pública ${n}/${String(r.pwNumber)}`;
+    const n = disasterNumber(r.disasterNumber, "Public Assistance");
+    const where = `Public Assistance ${n}/${String(r.pwNumber)}`;
     if (r.stateAbbreviation !== "PR" || r.stateNumberCode !== "72")
-      fail(`${where}: no es de Puerto Rico`);
+      fail(`${where}: not from Puerto Rico`);
     if (typeof r.pwNumber !== "number" || !Number.isInteger(r.pwNumber))
-      fail(`${where}: número de proyecto inválido`);
+      fail(`${where}: invalid project number`);
     const projectKey = `${n}|${r.pwNumber as number}`;
-    if (seenProjects.has(projectKey)) fail(`${where}: proyecto repetido`);
+    if (seenProjects.has(projectKey)) fail(`${where}: duplicate project`);
     seenProjects.add(projectKey);
     const d = disasterKey(n);
     // Public Assistance `county` is the applicant's location (FEMA's field
@@ -581,10 +578,10 @@ export function buildFema(root: string): {
   const seenHma = new Set<string>();
   for (const r of snapshot.records("mitigation")) {
     const pid = String(r.projectIdentifier);
-    const where = `Mitigación ${pid}`;
+    const where = `Mitigation ${pid}`;
     if (r.state !== "Puerto Rico" || r.stateNumberCode !== "72")
-      fail(`${where}: no es de Puerto Rico`);
-    if (seenHma.has(pid)) fail(`${where}: proyecto repetido`);
+      fail(`${where}: not from Puerto Rico`);
+    if (seenHma.has(pid)) fail(`${where}: duplicate project`);
     seenHma.add(pid);
     // Non-disaster programs (PDM, FMA, BRIC) go to "none", whatever number
     // their system of record carries (FEMA notes some do, e.g. 9008, 9082).
@@ -627,10 +624,10 @@ export function buildFema(root: string): {
     for (const r of snapshot.records(key)) {
       const where = `${DATASETS[key].name} ${String(r.id)}`;
       for (const forbidden of ["zipCode", "city", "addressLine1", "name"])
-        if (forbidden in r) fail(`${where}: campo no permitido ${forbidden}`);
-      if (seenHousing.has(String(r.id))) fail(`${where}: registro repetido`);
+        if (forbidden in r) fail(`${where}: field not allowed ${forbidden}`);
+      if (seenHousing.has(String(r.id))) fail(`${where}: repeated record`);
       seenHousing.add(String(r.id));
-      if (r.state !== "PR") fail(`${where}: no es de Puerto Rico`);
+      if (r.state !== "PR") fail(`${where}: not from Puerto Rico`);
       const d = disasterKey(disasterNumber(r.disasterNumber, where));
       const g = geo.county(r.county, undefined);
       const approved = amount(r.totalApprovedIhpAmount, `${where} totalApprovedIhpAmount`);
@@ -656,19 +653,19 @@ export function buildFema(root: string): {
     for (const [m, cell] of byMeasure) {
       const r = raw.get(`${d}|${m}`)!;
       const parts = GEO_STATES.reduce<number | null>((a, s) => add(a, cell[s]), null);
-      if ((parts === null) !== (r.sum === null)) fail(`${d} ${m}: nulos que no cuadran`);
+      if ((parts === null) !== (r.sum === null)) fail(`${d} ${m}: nulls that do not add up`);
       if (parts !== null && Math.abs(parts - r.sum!) > tolerance(r.items))
-        fail(`${d} ${m}: estados ${cents(parts)} ≠ total ${cents(r.sum!)}`);
+        fail(`${d} ${m}: states ${cents(parts)} ≠ total ${cents(r.sum!)}`);
       const muni = [...perMunicipio.values()].reduce<number | null>(
         (a, row) => add(a, row.get(d)?.[MEASURES.indexOf(m)] ?? null),
         null,
       );
       const placed = (cell.MUNICIPIO_ATTRIBUTABLE ?? 0) + (cell.APPLICANT_MUNICIPIO ?? 0);
       if (Math.abs((muni ?? 0) - placed) > tolerance(r.items))
-        fail(`${d} ${m}: municipios ≠ atribuible + solicitante`);
+        fail(`${d} ${m}: municipios ≠ attributable + applicant`);
       // One measure never mixes the two kinds of municipio geography.
       if (cell.MUNICIPIO_ATTRIBUTABLE !== null && cell.APPLICANT_MUNICIPIO !== null)
-        fail(`${d} ${m}: mezcla lugar del proyecto y lugar del solicitante`);
+        fail(`${d} ${m}: mixes project location and applicant location`);
     }
   }
 

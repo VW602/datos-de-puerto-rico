@@ -94,19 +94,19 @@ export function responseProblem(text: string, request: PlannedRequest): string |
   try {
     data = JSON.parse(text);
   } catch {
-    return "la respuesta no es JSON";
+    return "the response is not JSON";
   }
   if (!data || typeof data !== "object" || Array.isArray(data))
-    return "la respuesta no es un objeto";
+    return "the response is not an object";
   const object = data as Record<string, unknown>;
-  if (object.error) return `error de la API: ${JSON.stringify(object.error).slice(0, 160)}`;
+  if (object.error) return `API error: ${JSON.stringify(object.error).slice(0, 160)}`;
   const entity = request.dataset ? DATASETS[request.dataset].name : "DataSets";
-  if (!Array.isArray(object[entity])) return `falta «${entity}»`;
+  if (!Array.isArray(object[entity])) return `missing '${entity}'`;
   if (
     request.paged &&
     typeof (object.metadata as { count?: unknown } | undefined)?.count !== "number"
   )
-    return "falta metadata.count";
+    return "missing metadata.count";
   return null;
 }
 
@@ -129,8 +129,8 @@ async function send(
       if (response.ok) {
         const invalid = responseProblem(text, request);
         if (!invalid) return { text, status };
-        if (invalid.startsWith("error de la API")) throw new FetchFailed(`${label}: ${invalid}`);
-        problem = `HTTP 200 inválido (${invalid})`;
+        if (invalid.startsWith("API error")) throw new FetchFailed(`${label}: ${invalid}`);
+        problem = `Invalid HTTP 200 (${invalid})`;
       } else if (RETRYABLE_STATUS.has(status)) {
         problem = `HTTP ${status}`;
         const after = Number(response.headers.get("retry-after"));
@@ -140,14 +140,12 @@ async function send(
       }
     } catch (error) {
       if (error instanceof FetchFailed) throw error;
-      problem = `red: ${error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : String(error)}`;
+      problem = `network: ${error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : String(error)}`;
     }
     if (attempt >= MAX_ATTEMPTS)
-      throw new FetchFailed(
-        `${label}: ${problem} (intento ${attempt}/${MAX_ATTEMPTS}, se detiene)`,
-      );
+      throw new FetchFailed(`${label}: ${problem} (attempt ${attempt}/${MAX_ATTEMPTS}, stopping)`);
     console.log(
-      `  ${label}: ${problem}; intento ${attempt + 1}/${MAX_ATTEMPTS} en ${Math.round(wait / 1000)} s`,
+      `  ${label}: ${problem}; attempt ${attempt + 1}/${MAX_ATTEMPTS} in ${Math.round(wait / 1000)} s`,
     );
     await sleep(wait);
   }
@@ -198,7 +196,7 @@ async function main() {
       const entry = (
         JSON.parse(text) as { DataSets: { lastDataSetRefresh?: string; lastRefresh?: string }[] }
       ).DataSets[0];
-      if (!entry) throw new Error(`${key}: el catálogo no tiene esa versión del dataset`);
+      if (!entry) throw new Error(`${key}: the catalog does not have that dataset version`);
       return `${key}=${entry.lastDataSetRefresh ?? entry.lastRefresh}`;
     })
     .join(";");
@@ -207,14 +205,12 @@ async function main() {
   const previous = existsSync(RUN) ? (JSON.parse(readFileSync(RUN, "utf8")) as Run) : null;
   if (previous && previous.catalogStamp !== catalogStamp) {
     const n = readdirSync(RESPONSES).filter((f) => f.endsWith(".meta.json")).length;
-    console.log(
-      `Copia temporal descartada (${n} respuestas): OpenFEMA actualizó al menos un dataset.`,
-    );
+    console.log(`Staging copy discarded (${n} responses): OpenFEMA updated at least one dataset.`);
     rmSync(RESPONSES, { recursive: true, force: true });
     mkdirSync(RESPONSES, { recursive: true });
   } else if (previous && previous.planFingerprint !== fingerprint) {
     console.log(
-      "El plan de pedidos cambió: solo se reusan las respuestas cuyo pedido es idéntico en el plan nuevo.",
+      "The request plan changed: only responses whose request is identical in the new plan are reused.",
     );
   }
   const run: Run =
@@ -222,7 +218,7 @@ async function main() {
       ? { ...previous, planFingerprint: fingerprint }
       : { planFingerprint: fingerprint, catalogStamp, startedAt: new Date().toISOString() };
   writeFileSync(RUN, JSON.stringify(run, null, 2) + "\n");
-  console.log(`Plan ${fingerprint.slice(0, 12)} · ${plan.length} pedidos (más páginas)`);
+  console.log(`Plan ${fingerprint.slice(0, 12)} · ${plan.length} requests (plus pages)`);
 
   const collected: { meta: Meta; text: string }[] = [];
   let cached = 0;
@@ -266,7 +262,7 @@ async function main() {
           } catch (error) {
             console.error(error instanceof Error ? error.message : error);
             console.error(
-              `Detenido sin perder nada: en caché ${cached} · pedidos ahora ${requested} · fallidos 1. Vuelve a correr el mismo comando para seguir.`,
+              `Stopped without losing anything: cached ${cached} · requested now ${requested} · failed 1. Run the same command again to continue.`,
             );
             process.exit(1);
           }
@@ -292,11 +288,11 @@ async function main() {
         unknown[]
       >;
       const rows = (parsed[DATASETS[request.dataset!].name] as unknown[]).length;
-      console.log(`${label}: ${rows} registros (de ${parsed.metadata.count})`);
+      console.log(`${label}: ${rows} records (of ${parsed.metadata.count})`);
       if (rows === 0 || page * PAGE_SIZE >= parsed.metadata.count) break;
     }
   }
-  console.log(`en caché ${cached} · pedidos ahora ${requested} · fallidos 0`);
+  console.log(`cached ${cached} · requested now ${requested} · failed 0`);
 
   installSnapshot(ROOT, collected, municipios, fingerprint);
 }
@@ -333,7 +329,7 @@ export function installSnapshot(
   rmSync(promote, { recursive: true, force: true });
   const files = collected.map(({ meta, text }) => {
     if (sha256(text) !== meta.sha256 || Buffer.byteLength(text) !== meta.bytes)
-      throw new Error(`${meta.key}: la respuesta original no coincide con su SHA-256`);
+      throw new Error(`${meta.key}: the original response does not match its SHA-256`);
     const name = `${meta.key}${meta.page === null ? "" : `-p${meta.page}`}.json`;
     mkdirSync(dirname(join(rawDir, name)), { recursive: true });
     writeFileSync(join(rawDir, name), text);
@@ -378,7 +374,7 @@ export function installSnapshot(
     buildFema(promote);
   } catch (error) {
     throw new Error(
-      `La copia completa no pasa las comprobaciones; no se instala: ${error instanceof Error ? error.message : error}`,
+      `The complete copy does not pass the checks; it is not installed: ${error instanceof Error ? error.message : error}`,
     );
   }
   const target = join(root, SOURCE_DIR);
@@ -390,7 +386,7 @@ export function installSnapshot(
   rmSync(old, { recursive: true, force: true });
   rmSync(promote, { recursive: true, force: true });
   console.log(
-    `Instalado ${SOURCE_DIR}: ${files.length} extractos. Respuestas originales en ${RAW_CACHE_DIR} (local).`,
+    `Installed ${SOURCE_DIR}: ${files.length} extracts. Original responses in ${RAW_CACHE_DIR} (local).`,
   );
 }
 
