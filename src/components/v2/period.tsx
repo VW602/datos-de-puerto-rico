@@ -3,7 +3,11 @@ import type { Locale } from "@/i18n/locale";
 import { V2_MESSAGES } from "@/i18n/messages/v2";
 import { periodLong, periodText } from "./period-text";
 
-/** Compact mono pill beside a figure, with the full period for assistive technology. */
+/**
+ * Compact mono pill beside a figure, with the full period for assistive technology.
+ * On phones a long period ("Agosto 2026 · BLS (preliminar)") wraps inside its card
+ * instead of widening the page; from 640px up it stays on one line.
+ */
 export function PeriodPill({
   period,
   locale,
@@ -16,7 +20,7 @@ export function PeriodPill({
   return (
     <span
       title={periodLong(period, locale)}
-      className={`pill-mono inline-flex items-center rounded-full px-2 py-1 whitespace-nowrap ${tone === "dark" ? "bg-white/10 text-on-dark-2" : "bg-chip text-ink-2"}`}
+      className={`pill-mono inline-flex max-w-full items-center rounded-2xl px-2 py-1 wrap-anywhere sm:whitespace-nowrap ${tone === "dark" ? "bg-white/10 text-on-dark-2" : "bg-chip text-ink-2"}`}
     >
       <span aria-hidden="true">{periodText(period, locale)}</span>
       <span className="sr-only">{periodLong(period, locale)}</span>

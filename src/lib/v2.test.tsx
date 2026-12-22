@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AlertStripView } from "@/components/v2/AlertStrip";
-import { MixedPeriodsNote } from "@/components/v2/period";
+import { MixedPeriodsNote, PeriodPill } from "@/components/v2/period";
 import { periodText } from "@/components/v2/period-text";
 import { SiteFooter } from "@/components/v2/SiteFooter";
 import { NWS_SNAPSHOT } from "@/data/pr/current";
@@ -293,6 +293,24 @@ describe("plain-language period pills", () => {
     expect(periodText({ kind: "bls", month: "2026-10", preliminary: true }, "es")).toBe("Octubre 2026 · BLS (preliminar)");
     expect(periodText({ kind: "bls", month: "2026-10", preliminary: true }, "en")).toBe("October 2026 · BLS (preliminary)");
     expect(periodText({ kind: "bls", month: "2026-08", preliminary: false }, "es")).toBe("Agosto 2026 · BLS");
+  });
+
+  it("a long period wraps inside its card on phones, whole, and stays on one line from 640px (F-01)", () => {
+    for (const [locale, label] of [
+      ["es", "Agosto 2026 · BLS (preliminar)"],
+      ["en", "August 2026 · BLS (preliminary)"],
+    ] as const)
+      for (const tone of ["light", "dark"] as const) {
+        const html = renderToStaticMarkup(
+          <PeriodPill period={{ kind: "bls", month: "2026-08", preliminary: true }} locale={locale} tone={tone} />,
+        );
+        expect(html).toContain(`<span aria-hidden="true">${label}</span>`);
+        const classes = /class="([^"]*pill-mono[^"]*)"/.exec(html)![1].split(" ");
+        expect(classes).toEqual(expect.arrayContaining(["max-w-full", "wrap-anywhere", "sm:whitespace-nowrap"]));
+        // Unprefixed, this kept the pill on one line and widened the whole page on phones.
+        expect(classes).not.toContain("whitespace-nowrap");
+        expect(classes.join(" ")).not.toMatch(/truncate|ellipsis|line-clamp|overflow-|(^| )(max-)?h-/);
+      }
   });
 
   it("a group mixing Census vintages says so once; one vintage says nothing", () => {

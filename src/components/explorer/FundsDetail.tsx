@@ -13,6 +13,7 @@ import {
 import { useLocale } from "@/i18n/context";
 import { integer, money as formatMoney } from "@/i18n/format";
 import { FUNDS_MESSAGES } from "@/i18n/messages/funds";
+import { FundsHistory } from "./FundsHistory";
 
 /** Formatting and wording for the reader's language. */
 function useFunds() {
@@ -116,6 +117,8 @@ export function FundsMunicipio({ id }: { id: string }) {
           <dd className="ml-auto text-right font-semibold tabular">{money(f.uncertain)}</dd>
         </div>
       </dl>
+
+      <FundsHistory id={id} />
 
       <h4 className="mt-4 text-[13px] font-semibold">{t.obligatedAndDisbursed}</h4>
       <p className="text-[13px] text-muted">{t.awardsNote(f.name, FUNDS_FY)}</p>
