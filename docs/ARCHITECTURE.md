@@ -123,8 +123,9 @@ Security headers on every response (`src/lib/security-headers.ts`):
 `Content-Security-Policy: frame-ancestors 'none'`. Pages get them from a Nitro
 *hook* (`src/server/security-headers.ts`), including error pages and the 404;
 static files get them from a route rule that on Cloudflare becomes `_headers`.
-No HSTS until the domain has real HTTPS, and no script CSP for now (hydration uses
-inline scripts).
+Responses also send `Strict-Transport-Security: max-age=86400`, for this domain
+only (no `includeSubDomains`, no `preload`). There is no script CSP for now
+(hydration uses inline scripts).
 
 ### Domain
 
@@ -134,16 +135,8 @@ inline scripts).
   workflow deploys the Worker and then checks that the home page answers 200
   (`docs/OPERATIONS.md`).
 
-Pending steps:
-
-1. Try a preview deployment on Cloudflare with the output of
-   `npm run build:cloudflare`.
-2. At the domain's DNS provider, create a `CNAME` record for `datos` pointing to
-   the target the platform indicates.
-3. Add `datos.tn242.com` as a custom domain on the platform and wait for the HTTPS
-   certificate.
-4. Create the share image (`og:image`, which does not exist yet) and check that the
-   site's links work with the final domain.
+The share image is `public/og.png` (1200×630). `src/lib/seo.ts` points `og:image`
+at `https://datos.tn242.com/og.png`.
 
 ## Where it can grow: data
 
@@ -183,14 +176,15 @@ Principles:
 
 ## Where it can grow: municipalities and topics
 
-The municipality should be the entry point, with addresses like
-`/municipios/ponce`. To get there:
+Each municipio already has its own page: `/municipio/$slug` in Spanish
+(`src/routes/municipio.$slug.tsx`) and `/en/municipality/$slug` in English
+(`src/routes/en/municipality.$slug.tsx`), for example `/municipio/ponce` and
+`/en/municipality/ponce`. Both render `ProfilePage`
+(`src/components/v2/ProfilePage.tsx`), and an unknown slug returns a 404. The
+slug comes from the official name, in ASCII, lowercase and hyphenated
+(`src/lib/slug.ts`), so `mayaguez` and `las-marias`.
 
-- a stable `slug` per municipality (`mayaguez`, `las-marias`), stored, not
-  computed on the fly;
-- splitting the municipality profile (today `Detail` inside `PuertoRicoApp.tsx`)
-  into its own component;
-- each topic adding its own section to the profile.
+A new topic can add its own section to this profile.
 
 Rule: **no navigation is added for a topic that does not exist.** No "Coming soon"
 pages. A topic appears when it has verified data with clear terms.
