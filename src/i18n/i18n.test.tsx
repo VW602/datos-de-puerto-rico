@@ -165,6 +165,8 @@ describe("translation catalogs", () => {
       "explorer.summary.puertoRico",
       "explorer.table.municipio",
       "fema.island.heading",
+      // The official site name, the link text of the history source line.
+      "funds.history.source",
       "laus.points",
       "metrics.metrics.traffic.source",
       "metrics.metrics.obesity.source",

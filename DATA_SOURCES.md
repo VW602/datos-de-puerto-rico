@@ -226,6 +226,21 @@ Los detalles técnicos están en [data/README.md](data/README.md).
   «sin dato». En «Los 78, de mayor a menor», el $0 y los negativos quedan al
   final, en su propia zona. Ninguna de esas tramas quiere decir «mejor» o «peor».
   Los desembolsos también pueden traer ajustes negativos y se tratan igual.
+- **Historial AF 2022–2026.** En el detalle de fondos de cada municipio, una tabla
+  muestra lo atribuible de cada año fiscal, el cambio frente al año anterior y,
+  en su propia columna, lo registrado sin certeza (nunca se suman). Se pueden
+  comparar dos años y otro municipio con la misma medida, la misma fuente y la
+  misma copia; son montos absolutos, sin ajuste por población ni inflación, y no
+  forman un ranking. El cambio se calcula en centavos. El porcentaje solo aparece
+  cuando el año base es positivo y el año final no es negativo; si el año base es
+  $0 o negativo, o el final es una desobligación neta, se da el monto y se dice
+  por qué no hay porcentaje. Un cambio real menor de 0.1% se escribe así, no como
+  0.0%, y un monto o cambio menor de $1 conserva sus centavos. Sin dato no se
+  compara y se muestra como «dato no disponible». Solo se comparan montos en
+  centavos exactos de hasta $1 billón (un millón de millones); lo demás se
+  rechaza en vez de redondearse. El AF 2026 se marca con los días entre su cierre
+  y la copia (7): cerró poco antes de obtenerla y sus cifras pueden haber cambiado
+  desde entonces. Todos los montos son nominales.
 - **CDBG-DR.** Las subvenciones CDBG-DR y CDBG-MIT de HUD a Puerto Rico muestran la
   diferencia: B-18-DP-72-0002: obligado $8.29 mil millones, desembolsado $644.3 millones, B-18-DP-72-0001: obligado $8.22 mil millones, desembolsado $4.10 mil millones, B-18-DE-72-0001: obligado $1.93 mil millones, desembolsado $171.3 millones.
 - **Recipientes:** el proyecto no guarda nombres, direcciones ni identificadores de

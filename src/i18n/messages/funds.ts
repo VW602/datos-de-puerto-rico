@@ -86,6 +86,56 @@ export const FUNDS_MESSAGES = defineMessages({
       `Pagos que la agencia federal reporta, hasta el ${day}. Un desembolso no reportado queda vacío: no quiere decir $0. Desembolsado tampoco quiere decir gastado por quien lo recibe.`,
     updated: (source: string, from: string, to: string | null) =>
       `USAspending: ${source}. Copia obtenida de la API el ${from}${to ? ` al ${to}` : ""}.`,
+    history: {
+      heading: (from: number, to: number) => `Historial · AF ${from}–${to}`,
+      intro: (name: string, copy: string) =>
+        `Obligaciones atribuibles a ${name} en cada año fiscal federal (1 oct – 30 sep), según la copia de USAspending del ${copy}. Lo registrado sin certeza va en su propia columna y no se suma.`,
+      caption: (name: string) => `Obligaciones federales de ${name} por año fiscal`,
+      year: "Año fiscal",
+      attributable: "Atribuible",
+      change: "Cambio vs. año anterior",
+      uncertain: "Sin certeza (aparte)",
+      other: (name: string) => `${name}, atribuible`,
+      firstYear: "Primer año de la serie",
+      same: "Sin cambio",
+      missing: "Sin dato para comparar",
+      unavailable: "Dato no disponible",
+      invalid: "Monto fuera del rango que se compara",
+      tinyPercent: "menos de 0.1%",
+      up: "sube",
+      down: "baja",
+      noPercent: {
+        zeroBase: "sin %: el año base es $0",
+        negativeBase: "sin %: el año base es una desobligación neta",
+        negativeCurrent: "sin %: el año final es una desobligación neta",
+      },
+      recentMark: (days: number) => `cerró ${days === 1 ? "1 día" : `${days} días`} antes de la copia`,
+      recentNote: (fy: number, end: string, copy: string, days: number) =>
+        `El AF ${fy} cerró el ${end}, ${days === 1 ? "1 día" : `${days} días`} antes de que se obtuviera esta copia (${copy}). Las agencias siguen reportando después del cierre, así que sus cifras pueden haber cambiado desde entonces.`,
+      partialMark: "parcial",
+      partialNote: (fy: number, copy: string) =>
+        `El AF ${fy} no había terminado el ${copy}: es un año parcial, no un año completo.`,
+      revisions:
+        "USAspending también corrige años anteriores cuando las agencias reportan tarde o desobligan. Todas las cifras salen de la misma copia.",
+      compareYears: "Comparar dos años",
+      from: "Desde",
+      to: "Hasta",
+      sameYear: "Elige dos años distintos.",
+      yearsResult: (name: string, from: number, to: number, a: string, b: string, change: string) =>
+        `De AF ${from} a AF ${to}, lo atribuible a ${name} pasó de ${a} a ${b}: ${change}.`,
+      yearsMissing: (name: string, from: number, to: number) =>
+        `${name}: no hay dato del AF ${from} o del AF ${to} para comparar.`,
+      yearsInvalid: (name: string, from: number, to: number) =>
+        `${name}: un monto del AF ${from} o del AF ${to} está fuera del rango que se compara.`,
+      nominal: "Montos nominales: no se ajustan por inflación.",
+      partialPair: "Uno de los dos años es parcial; la diferencia no compara años completos.",
+      compareWith: "Comparar con otro municipio",
+      compareNone: "Ninguno",
+      compareNote:
+        "La misma medida (obligaciones atribuibles), la misma fuente y la misma copia. Son montos absolutos: no se ajustan por población ni por inflación, y no son un ranking.",
+      source: "USAspending.gov",
+      sourceNewTab: "(se abre en otra pestaña)",
+    },
   },
   en: {
     geo: {
@@ -166,5 +216,55 @@ export const FUNDS_MESSAGES = defineMessages({
       `Payments the federal agency reports, through ${day}. An unreported outlay is left empty; that does not mean $0. Disbursed does not mean spent by the recipient either.`,
     updated: (source: string, from: string, to: string | null) =>
       `USAspending: ${source}. Copy retrieved from the API on ${from}${to ? ` to ${to}` : ""}.`,
+    history: {
+      heading: (from: number, to: number) => `History · FY ${from}–${to}`,
+      intro: (name: string, copy: string) =>
+        `Obligations attributable to ${name} in each federal fiscal year (Oct 1 – Sep 30), from the USAspending copy of ${copy}. What is recorded without certainty has its own column and is not added in.`,
+      caption: (name: string) => `Federal obligations for ${name} by fiscal year`,
+      year: "Fiscal year",
+      attributable: "Attributable",
+      change: "Change from previous year",
+      uncertain: "Not certain (separate)",
+      other: (name: string) => `${name}, attributable`,
+      firstYear: "First year in the series",
+      same: "No change",
+      missing: "No data to compare",
+      unavailable: "Data not available",
+      invalid: "Amount outside the range compared",
+      tinyPercent: "less than 0.1%",
+      up: "up",
+      down: "down",
+      noPercent: {
+        zeroBase: "no %: the base year is $0",
+        negativeBase: "no %: the base year is a net deobligation",
+        negativeCurrent: "no %: the final year is a net deobligation",
+      },
+      recentMark: (days: number) => `closed ${days === 1 ? "1 day" : `${days} days`} before the copy`,
+      recentNote: (fy: number, end: string, copy: string, days: number) =>
+        `FY ${fy} closed on ${end}, ${days === 1 ? "1 day" : `${days} days`} before this copy was retrieved (${copy}). Agencies keep reporting after the close, so its figures may have changed since then.`,
+      partialMark: "partial",
+      partialNote: (fy: number, copy: string) =>
+        `FY ${fy} had not ended on ${copy}: it is a partial year, not a complete one.`,
+      revisions:
+        "USAspending also revises earlier years when agencies report late or deobligate. Every figure comes from the same copy.",
+      compareYears: "Compare two years",
+      from: "From",
+      to: "To",
+      sameYear: "Choose two different years.",
+      yearsResult: (name: string, from: number, to: number, a: string, b: string, change: string) =>
+        `From FY ${from} to FY ${to}, the amount attributable to ${name} went from ${a} to ${b}: ${change}.`,
+      yearsMissing: (name: string, from: number, to: number) =>
+        `${name}: there is no FY ${from} or FY ${to} figure to compare.`,
+      yearsInvalid: (name: string, from: number, to: number) =>
+        `${name}: an FY ${from} or FY ${to} amount is outside the range compared.`,
+      nominal: "Nominal amounts: not adjusted for inflation.",
+      partialPair: "One of the two years is partial; the difference does not compare complete years.",
+      compareWith: "Compare with another municipio",
+      compareNone: "None",
+      compareNote:
+        "The same measure (attributable obligations), the same source and the same copy. These are absolute amounts: not adjusted for population or inflation, and not a ranking.",
+      source: "USAspending.gov",
+      sourceNewTab: "(opens in a new tab)",
+    },
   },
 });
