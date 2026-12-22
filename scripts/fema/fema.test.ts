@@ -110,8 +110,8 @@ const sum = (rows: Rec[], field: string, keep: (r: Rec) => boolean) =>
       null,
     );
 
-describe("FEMA: plan y versiones", () => {
-  it("las versiones de los datasets están fijadas en el pedido", () => {
+describe("FEMA: plan and versions", () => {
+  it("the dataset versions are pinned in the request", () => {
     const endpoints = planRequests()
       .filter((p) => p.paged)
       .map((p) => p.endpoint);
@@ -129,7 +129,7 @@ describe("FEMA: plan y versiones", () => {
     }
   });
 
-  it("no pide datos por propiedad, por hogar ni direcciones de solicitantes", () => {
+  it("does not request property-level or household-level data, or applicant addresses", () => {
     const all = JSON.stringify(planRequests());
     expect(all).not.toMatch(
       /IndividualsAndHouseholdsProgramValidRegistrations|NfipPolicies|FimaNfipClaims|HazardMitigationAssistanceMitigatedProperties|PublicAssistanceApplicants|zipCode|city/,
@@ -143,8 +143,8 @@ describe("FEMA: plan y versiones", () => {
   });
 });
 
-describe("FEMA: geografía", () => {
-  it("Asistencia Pública: el municipio del solicitante nunca se publica como lugar del proyecto", () => {
+describe("FEMA: geography", () => {
+  it("Public Assistance: the applicant's municipio is never published as the project location", () => {
     for (const [d, byMeasure] of Object.entries(data.island)) {
       for (const m of [
         "paObligated",
@@ -172,7 +172,7 @@ describe("FEMA: geografía", () => {
         expect(x[m]?.APPLICANT_MUNICIPIO ?? null).toBeNull();
   });
 
-  it("los 78 municipios se reconocen por nombre y código, con o sin acentos", () => {
+  it("the 78 municipios are recognized by name and code, with or without accents", () => {
     for (const [id, { name }] of Object.entries(census.municipios)) {
       expect(geo.county(name, id.slice(2))).toEqual({
         state: "MUNICIPIO_ATTRIBUTABLE",
@@ -187,7 +187,7 @@ describe("FEMA: geografía", () => {
     expect(Object.keys(data.municipios).sort()).toEqual(Object.keys(census.municipios).sort());
   });
 
-  it("«Statewide» sigue siendo todo Puerto Rico, aunque traiga el código de San Juan", () => {
+  it("'Statewide' stays all of Puerto Rico, even when it carries the San Juan code", () => {
     expect(geo.county("Statewide", "127")).toEqual({
       state: "PUERTO_RICO_STATEWIDE",
       municipio: null,
@@ -198,7 +198,7 @@ describe("FEMA: geografía", () => {
     expect(statewide127.length).toBeGreaterThan(1000);
   });
 
-  it("San Juan recibe solo lo que FEMA registra en San Juan, nunca lo «Statewide»", () => {
+  it("San Juan gets only what FEMA records in San Juan, never the 'Statewide' amount", () => {
     const pa = rawRecords(ROOT, "publicAssistance");
     const sj = sum(pa, "federalShareObligated", (r) => r.county === "San Juan");
     const allDisasters = Object.values(data.municipios[SAN_JUAN].values).reduce(
@@ -210,14 +210,14 @@ describe("FEMA: geografía", () => {
     expect(allDisasters).toBeLessThan(statewide / 10);
   });
 
-  it("un nombre y un código que no coinciden quedan sin certeza; sin condado, sin municipio", () => {
+  it("a name and a code that do not match stay uncertain; no county means no municipio", () => {
     expect(geo.county("Ponce", "127").state).toBe("MUNICIPIO_UNCERTAIN");
     expect(geo.county("", "0").state).toBe("NO_MUNICIPIO_GEOGRAPHY");
     expect(geo.county(null, null).state).toBe("NO_MUNICIPIO_GEOGRAPHY");
     expect(geo.county("Otro Lugar", "999").state).toBe("MUNICIPIO_UNCERTAIN");
   });
 
-  it("los estados geográficos suman el total de Puerto Rico de cada medida y desastre", () => {
+  it("the geographic states add up to the Puerto Rico total of each measure and disaster", () => {
     for (const [d, byMeasure] of Object.entries(data.island)) {
       for (const [m, cell] of Object.entries(byMeasure)) {
         if (!cell) continue;
@@ -237,7 +237,7 @@ describe("FEMA: geografía", () => {
     }
   });
 
-  it("ningún dólar de FEMA se pierde: los totales coinciden con la suma de los registros", () => {
+  it("no FEMA dollar is lost: the totals match the sum of the records", () => {
     const total = (key: keyof typeof DATASETS, field: string) =>
       sum(rawRecords(ROOT, key), field, () => true)!;
     const island = (m: (typeof MEASURES)[number]) =>
@@ -263,8 +263,8 @@ describe("FEMA: geografía", () => {
   });
 });
 
-describe("FEMA: declaraciones y desastres", () => {
-  it("María (DR-4339-PR) designó los 78 municipios; el filtro sale de la fuente", () => {
+describe("FEMA: declarations and disasters", () => {
+  it("María (DR-4339-PR) designated all 78 municipios; the filter comes from the source", () => {
     const maria = data.disasters.find((d) => d.key === "4339")!;
     expect(maria.declaration).toBe("DR-4339-PR");
     expect(maria.title).toMatch(/MARIA/);
@@ -278,7 +278,7 @@ describe("FEMA: declaraciones y desastres", () => {
     for (const n of declared) expect(data.disasters.some((d) => d.key === n)).toBe(true);
   });
 
-  it("los números de desastre fuera de Puerto Rico y los programas sin desastre van aparte, con su nombre", () => {
+  it("disaster numbers outside Puerto Rico and programs without a disaster go separately, with their name", () => {
     const outside = data.disasters.filter((d) => !d.declaredInPuertoRico).map((d) => d.key);
     expect(outside).toContain("none");
     for (const d of data.disasters.filter((x) => !x.declaredInPuertoRico))
@@ -286,7 +286,7 @@ describe("FEMA: declaraciones y desastres", () => {
     expect(data.hmaStatus.none).toBeDefined();
   });
 
-  it("filtrar por desastre y sumar todos da lo mismo que todos juntos", () => {
+  it("filtering by disaster and adding them all gives the same as all together", () => {
     const keys = Object.keys(data.island);
     for (const m of ["paObligated", "ihpApproved"] as const) {
       const byDisaster = keys.reduce((a, d) => a + (data.island[d][m]?.total ?? 0), 0);
@@ -295,15 +295,15 @@ describe("FEMA: declaraciones y desastres", () => {
   });
 });
 
-describe("FEMA: montos", () => {
-  it("costo del proyecto, obligado federal y total obligado son cifras distintas", () => {
+describe("FEMA: amounts", () => {
+  it("project cost, federal share obligated and total obligated are different figures", () => {
     const i = (m: (typeof MEASURES)[number]) =>
       Object.values(data.island).reduce((a, x) => a + (x[m]?.total ?? 0), 0);
     expect(i("paProjectAmount")).not.toBeCloseTo(i("paObligated"), 0);
     expect(i("paTotalObligated")).toBeGreaterThanOrEqual(i("paObligated"));
   });
 
-  it("un monto que FEMA no reporta queda vacío y se cuenta; nunca $0", () => {
+  it("an amount FEMA does not report stays empty and is counted; never $0", () => {
     expect(data.nulls["mitigation.federalShareObligated"]).toBeGreaterThan(0);
     const dir = scratch();
     let target = "";
@@ -320,7 +320,7 @@ describe("FEMA: montos", () => {
     }
   });
 
-  it("un ajuste negativo conserva su signo hasta el archivo generado", () => {
+  it("a negative adjustment keeps its sign through to the generated file", () => {
     const dir = scratch();
     edit(dir, "publicAssistance", (rows) => {
       for (const r of rows) if (r.county === "Culebra") r.federalShareObligated = -1_234_567.89;
@@ -330,20 +330,20 @@ describe("FEMA: montos", () => {
     expect(total).toBeLessThan(0);
   });
 
-  it("un proyecto repetido hace fallar la generación", () => {
+  it("a repeated project makes generation fail", () => {
     const dir = scratch();
     edit(dir, "publicAssistance", (rows) => {
       rows.push({ ...rows[0] });
     });
-    expect(() => buildFema(dir)).toThrow(/repetido/);
+    expect(() => buildFema(dir)).toThrow(/duplicate|repeated/);
   });
 
-  it("un registro de hogares repetido o con código postal hace fallar", () => {
+  it("a repeated household record, or one with a ZIP code, makes it fail", () => {
     const a = scratch();
     edit(a, "housingOwners", (rows) => {
       rows.push({ ...rows[0] });
     });
-    expect(() => buildFema(a)).toThrow(/repetido/);
+    expect(() => buildFema(a)).toThrow(/duplicate|repeated/);
     const b = scratch();
     edit(
       b,
@@ -353,20 +353,20 @@ describe("FEMA: montos", () => {
       },
       true,
     );
-    expect(() => buildFema(b)).toThrow(/no es un extracto limpio|no permitido/);
+    expect(() => buildFema(b)).toThrow(/not a clean extract|not allowed/);
   });
 
-  it("los montos que no son números finitos se rechazan", () => {
+  it("amounts that are not finite numbers are rejected", () => {
     const dir = scratch();
     edit(dir, "publicAssistance", (rows) => {
       rows[0].projectAmount = "12";
     });
-    expect(() => buildFema(dir)).toThrow(/no numérico/);
+    expect(() => buildFema(dir)).toThrow(/non-numeric/);
   });
 });
 
-describe("FEMA: extracto público y respuestas originales", () => {
-  it("el repositorio guarda un extracto, no la respuesta original, y dice cuál era el SHA-256 de la original", () => {
+describe("FEMA: public extract and original responses", () => {
+  it("the repository stores an extract, not the original response, and says what the original's SHA-256 was", () => {
     for (const f of manifest.files) {
       expect(f.path.startsWith(`${SOURCE_DIR}/`), f.path).toBe(true);
       expect(f.rawSha256, f.path).toMatch(/^[0-9a-f]{64}$/);
@@ -378,7 +378,7 @@ describe("FEMA: extracto público y respuestas originales", () => {
     expect(read(MANIFEST)).toMatch(/no la respuesta original/);
   });
 
-  it("los extractos solo tienen los campos permitidos; nunca títulos libres, direcciones ni contactos", () => {
+  it("the extracts only have the allowed fields; never free-text titles, addresses or contacts", () => {
     for (const f of manifest.files) {
       const text = read(f.path);
       for (const field of FORBIDDEN_FIELDS)
@@ -400,7 +400,7 @@ describe("FEMA: extracto público y respuestas originales", () => {
     expect(EXTRACT_FIELDS.mitigation).not.toContain("subrecipient");
   });
 
-  it("rehacer el extracto da los mismos bytes (y de la respuesta original, si está en la copia local)", () => {
+  it("rebuilding the extract gives the same bytes (and from the original response, if it is in the local copy)", () => {
     for (const f of manifest.files) {
       const request = planRequests().find((p) => p.key === f.key)!;
       expect(extractResponse(read(f.path), f.key, request.dataset).text, f.path).toBe(read(f.path));
@@ -423,19 +423,19 @@ describe("FEMA: extracto público y respuestas originales", () => {
     expect(checked === 0 || checked === manifest.files.length).toBe(true);
   });
 
-  it("si una respuesta cambia de forma (falta un campo), el extracto falla en vez de inventar nulos", () => {
+  it("if a response changes shape (a missing field), the extract fails instead of inventing nulls", () => {
     const text = JSON.stringify({
       metadata: { count: 1 },
       HousingAssistanceOwners: [{ id: "x", disasterNumber: 1 }],
     });
     expect(() => extractResponse(text, "data/housingOwners", "housingOwners")).toThrow(
-      /falta el campo/,
+      /missing field/,
     );
   });
 });
 
-describe("FEMA: privacidad", () => {
-  it("los archivos generados no tienen direcciones, códigos postales ni datos de contacto", () => {
+describe("FEMA: privacy", () => {
+  it("the generated files have no addresses, ZIP codes or contact data", () => {
     const files = [committed, ...Object.values(built.projects)];
     for (const text of files) {
       expect(text).not.toMatch(/zipCode|addressLine|"city"|applicantName|subrecipient/);
@@ -455,7 +455,7 @@ describe("FEMA: privacidad", () => {
     expect(committed).not.toMatch(/Familia|applicationTitle/);
   });
 
-  it("los hogares solo salen sumados por municipio y desastre", () => {
+  it("households only appear summed by municipio and disaster", () => {
     const generated = data as GeneratedFema;
     expect(Object.keys(generated)).not.toContain("housing");
     expect(JSON.stringify(generated.municipios)).not.toMatch(/registrant|household/i);
@@ -463,19 +463,19 @@ describe("FEMA: privacidad", () => {
 });
 
 describe("FEMA: reproducible", () => {
-  it("el archivo publicado es exactamente lo que genera la copia guardada", () => {
+  it("the published file is exactly what the stored copy generates", () => {
     expect(built.summary).toBe(committed);
     for (const [d, content] of Object.entries(built.projects))
       expect(content).toBe(read(`${PROJECTS_DIR}/${d}.json`));
   });
 
-  it("generar dos veces da los mismos bytes", () => {
+  it("generating twice gives the same bytes", () => {
     const again = buildFema(ROOT);
     expect(again.summary).toBe(built.summary);
     expect(again.projects).toEqual(built.projects);
   });
 
-  it("falla si un archivo crudo no coincide con su SHA-256, o si falta una página", () => {
+  it("fails if a raw file does not match its SHA-256, or if a page is missing", () => {
     const a = scratch();
     const m = readManifest(a);
     const file = m.files.find((f) => f.key === "data/declarations")!;
@@ -494,14 +494,14 @@ describe("FEMA: reproducible", () => {
     expect(() => buildFema(b)).toThrow();
   });
 
-  it("falla si la copia se hizo con otro plan", () => {
+  it("fails if the copy was made with a different plan", () => {
     const dir = scratch();
     const m = readManifest(dir);
     writeFileSync(join(dir, MANIFEST), JSON.stringify({ ...m, planFingerprint: "otro" }));
-    expect(() => buildFema(dir)).toThrow(/otro plan/);
+    expect(() => buildFema(dir)).toThrow(/different request plan/);
   });
 
-  it("--check detecta un archivo generado desactualizado", () => {
+  it("--check detects an out-of-date generated file", () => {
     const dir = scratch();
     const run = () =>
       spawnSync(
@@ -513,10 +513,10 @@ describe("FEMA: reproducible", () => {
     writeFileSync(join(dir, `${PROJECTS_DIR}/4339.json`), "{}");
     const stale = run();
     expect(stale.status).toBe(1);
-    expect(stale.stderr).toMatch(/Desactualizado/);
+    expect(stale.stderr).toMatch(/Out of date/);
   });
 
-  it("guarda las fechas de FEMA y de obtención, sin fijarlas en el código", () => {
+  it("stores the FEMA and retrieval dates, without fixing them in the code", () => {
     expect(data.source.retrievedAt).toBe(manifest.retrievedAt);
     expect(data.source.datasets.publicAssistance.lastDataSetRefresh).not.toBe(
       data.source.retrievedAt,

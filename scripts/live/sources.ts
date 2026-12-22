@@ -31,9 +31,9 @@ export function chooseSources(choice: string, refreshWater: string): LiveSource[
     case "":
       if (refreshWater === "true") return ["water"];
       if (refreshWater === "false" || refreshWater === "") return ["nws", "earthquakes", "coast"];
-      throw new Error(`refresh_water no válido: ${refreshWater}`);
+      throw new Error(`invalid refresh_water: ${refreshWater}`);
     default:
-      throw new Error(`sources no válido: ${choice} (${SOURCE_CHOICES.join(" | ")})`);
+      throw new Error(`invalid sources: ${choice} (${SOURCE_CHOICES.join(" | ")})`);
   }
 }
 

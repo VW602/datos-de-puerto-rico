@@ -2,7 +2,7 @@
   "name": "puerto-rico-datos",
   "version": "0.1.0",
   "private": true,
-  "description": "Datos públicos de los 78 municipios de Puerto Rico, con la fuente de cada cifra.",
+  "description": "Public data for the 78 municipios of Puerto Rico, with the source of every figure.",
   "homepage": "https://datos.tn242.com/",
   "license": "MIT",
   "type": "module",

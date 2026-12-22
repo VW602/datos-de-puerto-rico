@@ -42,7 +42,7 @@ export async function kvGet(
   if (response.status === 404) return null;
   if (response.status !== 200)
     throw new KvError(
-      `KV: lectura de ${key} respondió ${response.status} ${await apiErrors(response)}`.trim(),
+      `KV: lectura de ${key} responded ${response.status} ${await apiErrors(response)}`.trim(),
     );
   return response.text();
 }
@@ -70,5 +70,5 @@ export async function kvPut(
   }
   if (!success) errors = await apiErrors(response);
   if (response.status !== 200 || !success)
-    throw new KvError(`KV: escritura de ${key} respondió ${response.status} ${errors}`.trim());
+    throw new KvError(`KV: escritura de ${key} responded ${response.status} ${errors}`.trim());
 }

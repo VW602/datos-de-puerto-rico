@@ -24,19 +24,19 @@ for (const [path, content] of Object.entries(artifacts)) {
   if (current === content) continue;
   changed += 1;
   if (check) {
-    console.error(`Desactualizado: ${path}`);
+    console.error(`Out of date: ${path}`);
     continue;
   }
   if (current !== null && !allowChanges) {
     console.error(
-      `${path} cambiaría. No se sobrescribe sin revisar: corre con --allow-changes solo si el cambio es esperado (nueva edición del Censo).`,
+      `${path} would change. Not overwritten without review: run with --allow-changes only if the change is expected (new Census release).`,
     );
     process.exitCode = 1;
     continue;
   }
   mkdirSync(dirname(full), { recursive: true });
   writeFileSync(full, content);
-  console.log(`Escrito: ${path}`);
+  console.log(`Wrote: ${path}`);
 }
 if (check && changed > 0) process.exit(1);
-if (!process.exitCode) console.log(changed === 0 ? "Sin cambios." : "Listo.");
+if (!process.exitCode) console.log(changed === 0 ? "No changes." : "Done.");

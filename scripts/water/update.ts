@@ -66,7 +66,7 @@ async function fetchAll(
   const features: Feature[] = [];
   let url: string | null = firstUrl;
   for (let page = pageOffset; url; page += 1) {
-    if (page - pageOffset >= MAX_PAGES) throw new Error(`${name}: más de ${MAX_PAGES} páginas`);
+    if (page - pageOffset >= MAX_PAGES) throw new Error(`${name}: more than ${MAX_PAGES} pages`);
     const fetched = await fetchOnce(
       url,
       "application/geo+json, application/json",
@@ -82,7 +82,7 @@ async function fetchAll(
     };
     if (json.type !== "FeatureCollection" || !Array.isArray(json.features))
       throw new Error(
-        `${name}: respuesta sin colección (${json.code ?? ""} ${json.description ?? ""})`,
+        `${name}: response without a collection (${json.code ?? ""} ${json.description ?? ""})`,
       );
     const cachePath = join(ROOT, RAW_CACHE_DIR, `${WATER_RAW_PREFIX}-${name}-${page}.json`);
     atomicWrite(cachePath, fetched.text);
@@ -159,7 +159,7 @@ async function main() {
       );
     } catch (error) {
       console.error(
-        `continuous (opcional) falló: ${error instanceof Error ? error.message : error}. Se publican los valores actuales sin series.`,
+        `continuous (optional) failed: ${error instanceof Error ? error.message : error}. The current values are published without series.`,
       );
     }
     const n = normalizeWater({ latest, meta, locations, continuous }, retrievedAt, municipioIds);
@@ -176,12 +176,12 @@ async function main() {
     atomicWrite(join(ROOT, WATER_OUTPUT), stableWaterJson(snapshot));
     const c = snapshot.data.exclusions.counts;
     console.log(
-      `agua: ${snapshot.data.siteInventory.stations.length} estaciones, ${snapshot.data.observations.length} series (mediciones); estaciones por vista: ríos ${snapshot.data.siteInventory.byView.RIOS}, lluvia ${snapshot.data.siteInventory.byView.LLUVIA}, embalses ${snapshot.data.siteInventory.byView.EMBALSES}; excluidas: ${Object.entries(
+      `water: ${snapshot.data.siteInventory.stations.length} stations, ${snapshot.data.observations.length} series (measurements); stations by view: rivers ${snapshot.data.siteInventory.byView.RIOS}, lluvia ${snapshot.data.siteInventory.byView.LLUVIA}, reservoirs ${snapshot.data.siteInventory.byView.EMBALSES}; excluded: ${Object.entries(
         c,
       )
         .filter(([, v]) => v)
         .map(([k, v]) => `${k} ${v}`)
-        .join(", ")}; series 24 h: ${continuous ? "sí" : "no"}; ${retrievedAt}`,
+        .join(", ")}; 24 h series: ${continuous ? "yes" : "no"}; ${retrievedAt}`,
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -192,7 +192,7 @@ async function main() {
     });
     atomicWrite(join(ROOT, WATER_OUTPUT), stableWaterJson(failed));
     console.error(
-      `agua: falló (${message}). Se conserva la última copia buena${previous?.retrievedAt ? ` del ${previous.retrievedAt}` : " (no hay ninguna)"}.`,
+      `water: failed (${message}). The last good copy is kept${previous?.retrievedAt ? ` from ${previous.retrievedAt}` : " (there is none)"}.`,
     );
     process.exit(1);
   }

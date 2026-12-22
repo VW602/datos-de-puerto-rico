@@ -116,9 +116,9 @@ const readJson = <T>(root: string, path: string): T =>
 function assertFresh(s: Snap, runStartedAt: string): string {
   const at = s.retrievedAt;
   if (!s.lastAttempt?.ok || !at || s.lastAttempt.at !== at)
-    throw new Error(`la actualización falló: ${s.lastAttempt?.error ?? "sin copia nueva"}`);
+    throw new Error(`the update failed: ${s.lastAttempt?.error ?? "no new copy"}`);
   if (Date.parse(at) < Date.parse(runStartedAt))
-    throw new Error(`la copia es anterior a esta corrida (${at})`);
+    throw new Error(`the copy is older than this run (${at})`);
   return at;
 }
 
@@ -133,21 +133,21 @@ export function prepare(
     const s = readJson<Snap>(root, NWS_OUTPUT);
     const retrievedAt = assertFresh(s, runStartedAt);
     validateNws(s as never, municipioIds);
-    if (!isNwsSnapshot(s)) throw new Error("no pasa las comprobaciones de lectura del sitio");
+    if (!isNwsSnapshot(s)) throw new Error("does not pass the site's read checks");
     return { key: LIVE_KEYS.nws, value: JSON.stringify(s), retrievedAt };
   }
   if (source === "earthquakes") {
     const s = readJson<Snap>(root, USGS_OUTPUT);
     const retrievedAt = assertFresh(s, runStartedAt);
     validateUsgs(s as never);
-    if (!isUsgsSnapshot(s)) throw new Error("no pasa las comprobaciones de lectura del sitio");
+    if (!isUsgsSnapshot(s)) throw new Error("does not pass the site's read checks");
     return { key: LIVE_KEYS.earthquakes, value: JSON.stringify(s), retrievedAt };
   }
   if (source === "coast") {
     const s = readJson<Snap>(root, COAST_OUTPUT);
     const retrievedAt = assertFresh(s, runStartedAt);
     validateCoast(s as never);
-    if (!isCoastSnapshot(s)) throw new Error("mar: no pasa las comprobaciones de lectura del sitio");
+    if (!isCoastSnapshot(s)) throw new Error("coast: does not pass the site's read checks");
     return { key: LIVE_KEYS.coast, value: JSON.stringify(s), retrievedAt };
   }
   const snapshot = readJson<Snap>(root, WATER_OUTPUT);
@@ -155,7 +155,7 @@ export function prepare(
   const retrievedAt = assertFresh(snapshot, runStartedAt);
   validateWater(snapshot as never, series as never, municipioIds);
   const bundle = { snapshot, series };
-  if (!isWaterBundle(bundle)) throw new Error("agua: la serie no corresponde a la copia");
+  if (!isWaterBundle(bundle)) throw new Error("water: the series does not correspond to the copy");
   return { key: LIVE_KEYS.water, value: JSON.stringify(bundle), retrievedAt };
 }
 
@@ -195,7 +195,7 @@ export async function publishSource(opts: {
         source,
         outcome: "not-newer",
         retrievedAt: stored,
-        reason: `KV ya tiene ${stored}`,
+        reason: `KV already has ${stored}`,
       };
     } else {
       await kvPut(kv, prepared.key, prepared.value, fetchImpl);
@@ -249,7 +249,7 @@ export async function publishSource(opts: {
     }
   } catch (error) {
     if (result.outcome !== "failed")
-      result = { ...result, outcome: "failed", reason: `estado: ${reasonOf(error)}` };
+      result = { ...result, outcome: "failed", reason: `status: ${reasonOf(error)}` };
   }
   return result;
 }
@@ -269,9 +269,9 @@ async function main() {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const runStartedAt = process.env.RUN_STARTED_AT?.trim();
   if (!token || !accountId)
-    throw new Error("faltan CLOUDFLARE_KV_API_TOKEN o CLOUDFLARE_ACCOUNT_ID");
+    throw new Error("missing CLOUDFLARE_KV_API_TOKEN or CLOUDFLARE_ACCOUNT_ID");
   if (!runStartedAt || !Number.isFinite(Date.parse(runStartedAt)))
-    throw new Error("falta RUN_STARTED_AT");
+    throw new Error("missing RUN_STARTED_AT");
   const kv: KvConfig = {
     accountId,
     token,
@@ -286,7 +286,7 @@ async function main() {
   for (const source of sources) {
     const r = await publishSource({ source, kv, municipioIds, runStartedAt });
     console.log(
-      `${target} ${source}: ${r.outcome}${r.retrievedAt ? ` (${r.retrievedAt})` : ""}${r.reason ? ` — ${r.reason}` : ""}`,
+      `${target} ${source}: ${r.outcome}${r.retrievedAt ? ` (${r.retrievedAt})` : ""}${r.reason ? `: ${r.reason}` : ""}`,
     );
     if (r.outcome === "failed") failed = true;
   }

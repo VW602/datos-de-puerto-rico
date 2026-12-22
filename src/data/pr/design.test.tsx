@@ -61,8 +61,8 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-describe("escala Arena → Añil", () => {
-  it("usa exactamente las siete paradas aprobadas", () => {
+describe("Arena → Añil scale", () => {
+  it("uses exactly the seven approved stops", () => {
     expect(RAMP).toEqual([
       "#FFF7DA",
       "#DEE197",
@@ -76,24 +76,24 @@ describe("escala Arena → Añil", () => {
     expect(rampColor(1)).toBe("#282869");
   });
 
-  it("mezcla en OKLab igual que en la prueba validada (pobreza 40–44 sobre 24.3–63.6)", () => {
+  it("mixes in OKLab the same way as the validated test (poverty 40–44 over 24.3–63.6)", () => {
     const colors = [40, 41, 42, 43, 44].map((v) => colorForValue(v, 24.3, 63.6, "linear"));
     expect(colors).toEqual(["#6AC19D", "#60BC9F", "#54B7A2", "#48B1A4", "#3BACA6"]);
   });
 
-  it("el cero oficial es el tono más bajo válido", () => {
+  it("the official zero is the lowest valid tone", () => {
     expect(colorForValue(0, 0, 22.9, "linear")).toBe(RAMP[0]);
   });
 });
 
-describe("sin dato: siempre trama, nunca gris plano", () => {
-  it("un valor que falta usa el patrón, no un color de la escala ni un gris", () => {
+describe("no data: always a pattern, never flat gray", () => {
+  it("a missing value uses the pattern, not a scale color or a gray", () => {
     expect(colorForValue(null, 0, 10, "linear")).toBe(NO_DATA_FILL);
     expect(NO_DATA_FILL).toBe(`url(#${NO_DATA_PATTERN_ID})`);
     expect(NO_DATA_FILL).not.toBe(colorForValue(0, 0, 10, "linear"));
   });
 
-  it("el patrón dibuja rayas visibles sobre la base (≥ 3:1), en el mapa claro y en el oscuro", () => {
+  it("the pattern draws visible stripes over the base (≥ 3:1), on the light and the dark map", () => {
     expect(NO_DATA_HATCH.stripeWidth).toBeGreaterThan(1);
     expect(contrast(NO_DATA_HATCH.stripe, NO_DATA_HATCH.base)).toBeGreaterThanOrEqual(3);
     const markup = renderToStaticMarkup(
@@ -106,32 +106,32 @@ describe("sin dato: siempre trama, nunca gris plano", () => {
     expect(contrast(DARK_NO_DATA_HATCH.stripe, DARK_NO_DATA_HATCH.base)).toBeGreaterThanOrEqual(3);
   });
 
-  it("el CSS del mapa no le pone relleno a los municipios (no tapa la trama)", () => {
+  it("the map CSS does not fill the municipios (it does not cover the pattern)", () => {
     const css = readFileSync(join(ROOT, "src/styles.css"), "utf8");
     const rule = css.match(/\.map-municipio\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(rule).not.toMatch(/(^|[^-])fill\s*:/);
   });
 });
 
-describe("estados del mapa sin depender del color", () => {
+describe("map states without relying on color", () => {
   const css = readFileSync(join(ROOT, "src/styles.css"), "utf8");
   const rule = (name: string) => css.match(new RegExp(`\\.${name}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
   const width = (text: string) => Number(text.match(/stroke-width:\s*([\d.]+)px/)?.[1]);
 
-  it("seleccionado: línea blanca sólida sobre un halo cian, más ancho", () => {
+  it("selected: solid white line over a cyan halo, wider", () => {
     expect(rule("map-selected")).toMatch(/stroke:\s*#ffffff/);
     expect(rule("map-selected")).not.toMatch(/dasharray/);
     expect(rule("map-selected-glow")).toMatch(/stroke:\s*var\(--color-cyan\)/);
     expect(width(rule("map-selected-glow"))).toBeGreaterThan(width(rule("map-selected")));
   });
 
-  it("hover y foco: más finos que la selección", () => {
+  it("hover and focus: thinner than the selection", () => {
     const hover = css.match(/\.map-link:hover \.map-municipio\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(width(hover)).toBeLessThan(width(rule("map-selected")));
     expect(css).toMatch(/\.map-link:focus-visible \.map-municipio,\s*\.map-link:hover \.map-municipio/);
   });
 
-  it("el municipio seleccionado se dibuja encima, con su halo, en el mapa del inicio", () => {
+  it("the selected municipio is drawn on top, with its halo, on the home map", () => {
     const markup = renderToStaticMarkup(
       <HeroMap locale="es" fills={{}} selectedId="72065" onSelect={() => {}} label="" />,
     );
@@ -139,20 +139,20 @@ describe("estados del mapa sin depender del color", () => {
   });
 });
 
-describe("escala oscura (tarjeta del mapa)", () => {
-  it("azul pizarra → índigo → coral, sin cambiar sus paradas", () => {
+describe("dark scale (map card)", () => {
+  it("slate blue → indigo → coral, without changing its stops", () => {
     expect(DARK_RAMP).toEqual(["#2B3D6B", "#3D4FA6", "#6650D1", "#B04BAE", "#F43F5E"]);
     expect(darkRampColor(0)).toBe("#2B3D6B");
     expect(darkRampColor(1)).toBe("#F43F5E");
   });
 
-  it("cada parada es más clara que la anterior, y la más baja se distingue del fondo", () => {
+  it("each stop is lighter than the previous one, and the lowest stands out from the background", () => {
     const lum = DARK_RAMP.map(luminance);
     for (let i = 1; i < lum.length; i += 1) expect(lum[i]).toBeGreaterThan(lum[i - 1]);
     expect(contrast(DARK_RAMP[0], "#0B1120")).toBeGreaterThanOrEqual(1.5);
   });
 
-  it("sin dato, cero y neto negativo tienen su propio patrón, nunca un color de la escala", () => {
+  it("no data, zero and net negative have their own pattern, never a scale color", () => {
     expect(darkColorForValue(null, 0, 10, "linear")).toBe(`url(#${DARK_NO_DATA_PATTERN_ID})`);
     expect(darkColorForValue(0, 0, 10, "log", true)).toBe(`url(#${DARK_ZERO_PATTERN_ID})`);
     expect(darkColorForValue(-5, 0, 10, "log", true)).toBe(`url(#${DARK_NEGATIVE_PATTERN_ID})`);
@@ -161,7 +161,7 @@ describe("escala oscura (tarjeta del mapa)", () => {
   });
 });
 
-describe("la paleta y las letras viejas no quedan en producción", () => {
+describe("the old palette and fonts are gone from production", () => {
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
@@ -172,7 +172,7 @@ describe("la paleta y las letras viejas no quedan en producción", () => {
   };
   walk(join(ROOT, "src"));
 
-  it("sin bronce, sin modo oscuro viejo, sin Fraunces/Outfit/Alegreya/Plex", () => {
+  it("no bronze, no old dark mode, no Fraunces/Outfit/Alegreya/Plex", () => {
     expect(files.length).toBeGreaterThan(10);
     for (const file of files) {
       const text = readFileSync(file, "utf8");
@@ -182,7 +182,7 @@ describe("la paleta y las letras viejas no quedan en producción", () => {
     }
   });
 
-  it("el texto de la interfaz no califica (sin mejor/peor/ganador)", () => {
+  it("the interface text does not grade (no better/worse/winner)", () => {
     for (const file of files.filter((path) => path.includes("components"))) {
       const text = readFileSync(file, "utf8");
       expect(text, file).not.toMatch(
@@ -192,10 +192,10 @@ describe("la paleta y las letras viejas no quedan en producción", () => {
   });
 });
 
-describe("geometría del mapa", () => {
+describe("map geometry", () => {
   const collection = geometry as unknown as GeoJSON.FeatureCollection;
 
-  it("dibuja los 78 municipios con todos sus anillos, sin quitar ni inventar islas", () => {
+  it("draws the 78 municipios with all their rings, without dropping or inventing islands", () => {
     expect(SHAPES).toHaveLength(78);
     expect(WORLD_WIDTH).toBe(1000);
     for (const feature of collection.features) {
@@ -213,13 +213,13 @@ describe("geometría del mapa", () => {
     }
   });
 
-  it("Mona y Desecheo siguen siendo parte de Mayagüez, en su lugar al oeste", () => {
+  it("Mona and Desecheo are still part of Mayagüez, in their place to the west", () => {
     const mayaguez = SHAPE_BY_ID.get("72097")!;
     expect(mayaguez.rings.length).toBeGreaterThanOrEqual(3);
     expect(mayaguez.bounds.x0).toBeLessThan(SHAPE_BY_ID.get("72005")!.bounds.x0);
   });
 
-  it("al escoger Mayagüez, el mapa va al pueblo en la isla grande, no a Mona", () => {
+  it("when Mayagüez is picked, the map goes to the town on the main island, not to Mona", () => {
     const mayaguez = SHAPE_BY_ID.get("72097")!;
     const view = focusView("72097", 390, 250)!;
     expect(view.cx).toBeGreaterThan(SHAPE_BY_ID.get("72005")!.bounds.x0);
@@ -228,11 +228,11 @@ describe("geometría del mapa", () => {
   });
 });
 
-describe("toques en municipios pequeños", () => {
+describe("taps on small municipios", () => {
   const catano = SHAPE_BY_ID.get(idByName.get("Cataño")!)!;
   const bayamon = SHAPE_BY_ID.get(idByName.get("Bayamón")!)!;
 
-  it("un toque en el borde entre Cataño y Bayamón pide escoger, en el mismo orden siempre", () => {
+  it("a tap on the border between Cataño and Bayamón asks to choose, always in the same order", () => {
     const vertex = catano.rings.flat().find(([x, y]) => boundaryDistance(bayamon, x, y) < 0.01)!;
     expect(vertex).toBeDefined();
     const first = resolveTap(vertex[0], vertex[1], 3);
@@ -246,14 +246,14 @@ describe("toques en municipios pequeños", () => {
     }
   });
 
-  it("un toque claro dentro de un municipio grande lo selecciona directamente", () => {
+  it("a clear tap inside a large municipio selects it directly", () => {
     const utuado = SHAPE_BY_ID.get(idByName.get("Utuado")!)!;
     const [x, y] = utuado.label;
     expect(contains(utuado, x, y)).toBe(true);
     expect(resolveTap(x, y, 1)).toEqual({ kind: "select", id: utuado.id });
   });
 
-  it("los candidatos van: el que contiene el punto primero, luego por distancia y nombre", () => {
+  it("candidates go: the one containing the point first, then by distance and name", () => {
     const [x, y] = catano.label;
     const list = candidatesAt(x, y, 40);
     expect(list[0].inside).toBe(true);
@@ -261,20 +261,20 @@ describe("toques en municipios pequeños", () => {
       expect(list[i].distance).toBeGreaterThanOrEqual(list[i - 1].distance);
   });
 
-  it("un toque en el mar lejos de la costa no selecciona nada", () => {
+  it("a tap in the sea far from the coast selects nothing", () => {
     expect(resolveTap(500, -30, 5)).toEqual({ kind: "none" });
   });
 });
 
-describe("vistas del mapa", () => {
-  it("el zoom se queda entre «toda la isla» y el máximo", () => {
+describe("map views", () => {
+  it("zoom stays between 'whole island' and the maximum", () => {
     const fit = fitView(390, 250);
     expect(zoomView(fit, 1 / 4, 390, 250).k).toBeCloseTo(fit.k);
     expect(zoomView(fit, 1000, 390, 250).k).toBeCloseTo(fit.k * MAX_ZOOM);
     expect(clampView({ cx: 99999, cy: 99999, k: fit.k * 3 }, 390, 250).cx).toBeLessThan(1100);
   });
 
-  it("al escoger un municipio pequeño, el mapa se acerca al menos 2.5×", () => {
+  it("when a small municipio is picked, the map zooms in at least 2.5×", () => {
     for (const name of [
       "Cataño",
       "Florida",
@@ -289,7 +289,7 @@ describe("vistas del mapa", () => {
     }
   });
 
-  it("las flechas del teclado llevan a un vecino, siempre el mismo", () => {
+  it("the keyboard arrows go to a neighbor, always the same one", () => {
     const ponce = idByName.get("Ponce")!;
     for (const dir of ["left", "right", "up"] as const) {
       const next = neighborInDirection(ponce, dir);
@@ -299,34 +299,34 @@ describe("vistas del mapa", () => {
   });
 });
 
-describe("textos de presentación", () => {
+describe("presentation text", () => {
   const poverty = prMetricById("poverty");
   const income = prMetricById("income");
 
-  it("el periodo corto sale del periodo de la fuente", () => {
+  it("the short period comes from the source period", () => {
     expect(shortPeriod("2020–2024 (estimado de 5 años; dólares ajustados a 2024)")).toBe(
       "2020–2024",
     );
     expect(shortPeriod("Años calendario 2022 y 2023")).toBe("2022–2023");
   });
 
-  it("la diferencia con la mediana siempre lleva signo y número", () => {
+  it("the difference from the median always has a sign and a number", () => {
     expect(deltaText(poverty, 5.65)).toBe("+5.7 pts");
     expect(deltaText(poverty, -19.75)).toBe("−19.8 pts");
     expect(deltaText(income, 1200)).toBe("+$1,200");
   });
 
-  it("el buscador encuentra los 78, sin importar acentos", () => {
+  it("search finds all 78, regardless of accents", () => {
     expect(searchPlaces(SHAPES, "catano")[0].name).toBe("Cataño");
     expect(searchPlaces(SHAPES, "mayaguez")[0].name).toBe("Mayagüez");
     for (const shape of SHAPES) expect(searchPlaces(SHAPES, shape.name)[0].name).toBe(shape.name);
   });
 });
 
-describe("trazos simplificados del mapa del inicio", () => {
+describe("simplified paths of the home map", () => {
   const collection = geometry as unknown as GeoJSON.FeatureCollection;
 
-  it("los 78 municipios, con todos sus anillos: ninguna isla se quita ni se inventa", () => {
+  it("the 78 municipios, with all their rings: no island is dropped or invented", () => {
     expect(MAP_SHAPES).toHaveLength(78);
     expect(mapPaths.width).toBe(WORLD_WIDTH);
     for (const feature of collection.features) {
@@ -338,25 +338,25 @@ describe("trazos simplificados del mapa del inicio", () => {
     }
   });
 
-  it("misma proyección que el resto del sitio: cada etiqueta cae dentro de su municipio", () => {
+  it("same projection as the rest of the site: every label falls inside its municipio", () => {
     for (const shape of mapPaths.shapes) {
       const full = SHAPE_BY_ID.get(shape.id)!;
       expect(contains(full, shape.label[0], shape.label[1]), shape.name).toBe(true);
     }
   });
 
-  it("es mucho más liviano que la geometría completa", () => {
+  it("is much lighter than the full geometry", () => {
     const paths = mapPaths.shapes.reduce((n, shape) => n + shape.d.length, 0);
     const full = SHAPES.reduce((n, shape) => n + shape.d.length, 0);
     expect(paths).toBeLessThan(full / 3);
   });
 });
 
-describe("pulido final del atlas", () => {
+describe("final atlas polish", () => {
   const W = 390;
   const H = 250;
 
-  it("en el teléfono, el mapa ampliado empieza en la isla grande, más cerca que la vista general", () => {
+  it("on phones, the zoomed-in map starts on the main island, closer than the overview", () => {
     const start = mainIslandView(W, H);
     const fit = fitView(W, H);
     expect(start.k).toBeGreaterThan(fit.k * 1.4);
@@ -391,7 +391,7 @@ describe("pulido final del atlas", () => {
     return count;
   };
 
-  it("los nombres no se tapan, el seleccionado siempre gana y el resultado es siempre igual", () => {
+  it("names do not overlap, the selected one always wins and the result is always the same", () => {
     for (const name of ["Ponce", "Cataño", "San Juan", "Mayagüez", "Florida"]) {
       const id = idByName.get(name)!;
       const view = focusView(id, W, H)!;
@@ -404,7 +404,7 @@ describe("pulido final del atlas", () => {
     }
   });
 
-  it("Peñuelas y Guayanilla no chocan; al acercarse más, vuelven los dos", () => {
+  it("Peñuelas and Guayanilla do not collide; zooming in further brings both back", () => {
     const ponce = idByName.get("Ponce")!;
     const view = focusView(ponce, W, H)!;
     const near = placeLabels(viewBox(view, W, H), view.k, { selectedId: ponce, showAll: true });
@@ -420,7 +420,7 @@ describe("pulido final del atlas", () => {
     expect(zoomedIn).toContain("Guayanilla");
   });
 
-  it("de lejos solo se rotulan el seleccionado y el foco", () => {
+  it("from far away only the selected and focused municipios are labeled", () => {
     const fit = fitView(1440, 512);
     const box = viewBox(fit, 1440, 512);
     const ponce = idByName.get("Ponce")!;
@@ -429,7 +429,7 @@ describe("pulido final del atlas", () => {
     expect(labels.map((l) => l.id).sort()).toEqual([ponce, cayey].sort());
   });
 
-  it("cada agencia muestra una descripción en español sin cambiar su nombre oficial", () => {
+  it("each agency shows a description without changing its official name", () => {
     for (const source of PUBLIC_SOURCES) {
       const shown = agencyDisplay(source.sourceAgency);
       expect(shown.es, source.datasetId).toBeTruthy();
@@ -443,7 +443,7 @@ describe("pulido final del atlas", () => {
     );
   });
 
-  it("las letras se sirven desde el sitio: ni una sola petición a Google Fonts", () => {
+  it("fonts are served from the site: not a single request to Google Fonts", () => {
     const files = [
       join(ROOT, "src/routes/__root.tsx"),
       join(ROOT, "src/styles.css"),
@@ -464,7 +464,7 @@ describe("pulido final del atlas", () => {
     );
   });
 
-  it("sin letras con serifa: Plus Jakarta Sans, Inter y JetBrains Mono", () => {
+  it("no serif fonts: Plus Jakarta Sans, Inter and JetBrains Mono", () => {
     const css = readFileSync(join(ROOT, "src/styles.css"), "utf8");
     expect(css).toMatch(/--font-display: "Plus Jakarta Sans"/);
     expect(css).toMatch(/--font-sans: "Inter"/);

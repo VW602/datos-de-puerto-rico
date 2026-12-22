@@ -32,8 +32,8 @@ export const SCHEDULES: Record<string, { refresh_water: boolean }> = {
 
 export function dispatchRequest(cron: string, token: string): Request {
   const schedule = SCHEDULES[cron];
-  if (!schedule) throw new Error(`cron desconocido: ${cron}`);
-  if (!token) throw new Error("falta GITHUB_DISPATCH_TOKEN");
+  if (!schedule) throw new Error(`unknown cron: ${cron}`);
+  if (!token) throw new Error("missing GITHUB_DISPATCH_TOKEN");
   const { owner, repo, workflow, ref } = DISPATCH;
   return new Request(
     `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflow}/dispatches`,
@@ -62,7 +62,7 @@ export async function dispatch(
 ): Promise<number> {
   const response = await fetchImpl(dispatchRequest(event.cron, env.GITHUB_DISPATCH_TOKEN));
   if (response.status !== 204 && response.status !== 200)
-    throw new Error(`GitHub no aceptó el dispatch (${event.cron}): HTTP ${response.status}`);
+    throw new Error(`GitHub did not accept the dispatch (${event.cron}): HTTP ${response.status}`);
   return response.status;
 }
 

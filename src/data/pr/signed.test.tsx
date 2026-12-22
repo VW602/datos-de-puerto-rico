@@ -21,8 +21,8 @@ import { rankByMetric } from "./ranking";
 
 const obligations = prMetricById("fedObligations");
 
-describe("montos con signo (obligaciones federales)", () => {
-  it("las medidas de fondos federales se marcan con signo; las demás no cambian", () => {
+describe("signed amounts (federal obligations)", () => {
+  it("federal funds measures are marked as signed; the others do not change", () => {
     for (const id of ["fedObligations", "fedOutlays", "fedAwards"] as const)
       expect(prMetricById(id).signed).toBe(true);
     expect(prMetricById("traffic").signed).toBeFalsy();
@@ -30,14 +30,14 @@ describe("montos con signo (obligaciones federales)", () => {
     expect(colorForValue(0, 0, 10, "linear")).toBe(rampColor(0));
   });
 
-  it("negativo, cero, sin dato y positivo son cuatro clases distintas", () => {
+  it("negative, zero, no data and positive are four different classes", () => {
     expect(valueClass(-1_200_000)).toBe("NEGATIVE");
     expect(valueClass(0)).toBe("ZERO");
     expect(valueClass(null)).toBe("NO_DATA");
     expect(valueClass(4_800_000)).toBe("POSITIVE");
   });
 
-  it("en el mapa, un negativo no es $0, no es sin dato, ni el color positivo más bajo", () => {
+  it("on the map, a negative is not $0, not no data, and not the lowest positive color", () => {
     const min = 1_000;
     const max = 1e9;
     const negative = colorForValue(-1_200_000, min, max, "log", true);
@@ -53,7 +53,7 @@ describe("montos con signo (obligaciones federales)", () => {
     expect(colorForValue(1, min, max, "log", true)).toBe(rampColor(0));
   });
 
-  it("los patrones de cero y negativo existen en el mapa del inicio", () => {
+  it("the zero and negative patterns exist on the home map", () => {
     const html = renderToStaticMarkup(
       <HeroMap locale="es" fills={{}} selectedId={null} onSelect={() => {}} label="" />,
     );
@@ -64,7 +64,7 @@ describe("montos con signo (obligaciones federales)", () => {
     expect(DARK_NEGATIVE_PATTERN_ID).not.toBe(NEGATIVE_PATTERN_ID);
   });
 
-  it("los montos se escriben con su signo, sin valor absoluto ni piso en cero", () => {
+  it("amounts are written with their sign, with no absolute value or floor at zero", () => {
     expect(money(-1_200_000)).toBe("−$1.2 millones");
     expect(money(0)).toBe("$0");
     expect(money(4_800_000)).toBe("$4.8 millones");
@@ -73,7 +73,7 @@ describe("montos con signo (obligaciones federales)", () => {
     expect(obligations.versus(0, 5e6)).toBe("$0");
   });
 
-  it("la leyenda nombra el cero y el neto negativo, sin juzgarlos", () => {
+  it("the legend names zero and net negative, without judging them", () => {
     const html = renderToStaticMarkup(
       <LegendClasses
         labels={{ noData: "Sin dato publicado", zero: "Cero publicado", negative: "Neto negativo" }}
@@ -93,7 +93,7 @@ describe("montos con signo (obligaciones federales)", () => {
     ).toBe("");
   });
 
-  it("en el ranking, los negativos quedan bajo el cero y aparte del eje positivo", () => {
+  it("in the ranking, negatives go below zero and apart from the positive axis", () => {
     const [a, b, c, d] = municipios;
     const places = [
       { ...a, values: { ...a.values, fedObligations: 5_000_000 } },

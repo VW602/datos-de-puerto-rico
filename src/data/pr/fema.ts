@@ -118,7 +118,7 @@ export function dayLabel(iso: string | null, locale: Locale = "es"): string {
   return formatDay(iso, locale);
 }
 
-/** "DR-4339-PR · HURRICANE MARIA (2017)" — FEMA's own identifier and title. */
+/** "DR-4339-PR · HURRICANE MARIA (2017)": FEMA's own identifier and title. */
 export function disasterLabel(key: string, locale: Locale = "es"): string {
   const words = FEMA_MESSAGES[locale].disaster;
   if (key === ALL) return words.all;

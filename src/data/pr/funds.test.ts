@@ -24,8 +24,8 @@ type M = {
 const raw = funds as unknown as { municipios: Record<string, M>; island: { total: number } };
 const byName = (name: string) => places.find((p) => p.name === name)!;
 
-describe("fondos federales en el sitio", () => {
-  it("tres medidas públicas en el grupo «Fondos federales»", () => {
+describe("federal funds on the site", () => {
+  it("three public measures in the 'Fondos federales' group", () => {
     for (const id of IDS) {
       expect(isPublicMetric(id), id).toBe(true);
       expect(metricGroup(id)).toBe("Fondos federales");
@@ -36,7 +36,7 @@ describe("fondos federales en el sitio", () => {
     );
   });
 
-  it("el mapa pinta solo lo atribuible al municipio; nulo sigue nulo", () => {
+  it("the map paints only what is attributable to the municipio; null stays null", () => {
     for (const place of places) {
       const m = raw.municipios[place.id];
       expect(place.values.fedObligations, place.name).toBe(m.attributable);
@@ -44,7 +44,7 @@ describe("fondos federales en el sitio", () => {
     }
   });
 
-  it("San Juan: el mapa usa lo atribuible, no todo lo registrado allí", () => {
+  it("San Juan: the map uses the attributable amount, not everything recorded there", () => {
     const sj = byName("San Juan");
     const f = fundsFor(sj.id)!;
     expect(sj.values.fedObligations).toBe(f.attributable);
@@ -52,13 +52,13 @@ describe("fondos federales en el sitio", () => {
     expect(f.recorded! - f.attributable!).toBeGreaterThan(1e9);
   });
 
-  it("Ponce, San Juan, Bayamón, Mayagüez, Vieques y Culebra tienen su cifra", () => {
+  it("Ponce, San Juan, Bayamón, Mayagüez, Vieques and Culebra have their figure", () => {
     for (const name of ["Ponce", "San Juan", "Bayamón", "Mayagüez", "Vieques", "Culebra"]) {
       expect(typeof byName(name).values.fedObligations, name).toBe("number");
     }
   });
 
-  it("el ranking va de mayor a menor y deja fuera lo que falta", () => {
+  it("the ranking goes from highest to lowest and leaves out missing values", () => {
     for (const id of IDS) {
       const metric = prMetricById(id);
       const ranking = rankByMetric(places, id, metric.scale);
@@ -72,13 +72,13 @@ describe("fondos federales en el sitio", () => {
     }
   });
 
-  it("Puerto Rico: los cuatro estados suman el total", () => {
+  it("Puerto Rico: the four states add up to the total", () => {
     const sum = GEO_STATE_ORDER.reduce((a, s) => a + FUNDS_ISLAND.states[s], 0);
     expect(Math.abs(sum - FUNDS_ISLAND.total)).toBeLessThan(0.05);
     expect(FUNDS_ISLAND.total).toBe(raw.island.total);
   });
 
-  it("los dólares se escriben en español, con signo cuando son negativos", () => {
+  it("dollars are written in Spanish, with a sign when negative", () => {
     expect(money(13_448_010_697.01)).toBe("$13.45 mil millones");
     expect(money(957_614_187)).toBe("$957.6 millones");
     expect(money(45_210.4)).toBe("$45,210");
@@ -86,7 +86,7 @@ describe("fondos federales en el sitio", () => {
     expect(money(0)).toBe("$0");
   });
 
-  it("la procedencia nombra al Tesoro y USAspending, con fecha de descarga y enlace", () => {
+  it("provenance names the Treasury and USAspending, with download date and link", () => {
     const record = publicSourceForMetric("fedObligations")!;
     expect(record.datasetId).toBe("usaspending-pr");
     expect(record.sourceAgency).toMatch(/^U\.S\. Department of the Treasury/);
@@ -100,12 +100,12 @@ describe("fondos federales en el sitio", () => {
     );
   });
 
-  it("las fuentes del gobierno de Puerto Rico, LUMA y cáncer siguen fuera", () => {
+  it("Puerto Rico government sources, LUMA and cancer are still excluded", () => {
     const text = JSON.stringify(publicRegistry);
     expect(text).not.toMatch(/LUMA|cancer|cáncer|Registro Central|Gobierno de Puerto Rico|COR3/i);
   });
 
-  it("el sitio nunca llama a USAspending: solo lee el archivo generado", () => {
+  it("the site never calls USAspending: it only reads the generated file", () => {
     const files: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {

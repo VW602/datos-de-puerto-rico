@@ -5,8 +5,8 @@ import { PUBLIC_SOURCES, publicSourceForMetric, type PublicStatus, type ValueExc
 
 /**
  * The one boundary between the data catalog and the product. Everything the
- * user can see — metric picker, groups, rankings, map, detail panel, keyboard
- * cycling — comes from here, and only the source registry decides what
+ * user can see (metric picker, groups, rankings, map, detail panel, keyboard
+ * cycling) comes from here, and only the source registry decides what
  * passes. The website reads the public projection
  * (data/generated/sources.public.json), where excluded sources are absent.
  */

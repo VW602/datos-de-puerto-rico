@@ -64,7 +64,7 @@ function readVerified(root: string, file: ManifestFile): string {
   const bytes = readFileSync(join(root, file.path));
   const actual = sha256(bytes);
   if (actual !== file.sha256) {
-    throw new Error(`Checksum no coincide para ${file.path}: manifiesto ${file.sha256}, archivo ${actual}`);
+    throw new Error(`Checksum mismatch for ${file.path}: manifest ${file.sha256}, file ${actual}`);
   }
   return decode(bytes);
 }
@@ -72,19 +72,19 @@ function readVerified(root: string, file: ManifestFile): string {
 function rowsOf(text: string): { header: string[]; rows: string[][] } {
   const lines = text.split(/\r?\n/).filter((line) => line.length > 0);
   const [head, ...rest] = lines;
-  if (!head) throw new Error("Archivo vacío");
+  if (!head) throw new Error("Empty file");
   return { header: head.split("|"), rows: rest.map((line) => line.split("|")) };
 }
 
 /** The 78-municipio invariant. Throws with a clear reason if any part fails. */
 export function assertMunicipioRows(geoIds: string[], label: string): void {
   if (geoIds.length !== EXPECTED_MUNICIPIOS) {
-    throw new Error(`${label}: se esperaban ${EXPECTED_MUNICIPIOS} municipios y hay ${geoIds.length}`);
+    throw new Error(`${label}: expected ${EXPECTED_MUNICIPIOS} municipios and there are ${geoIds.length}`);
   }
   const unique = new Set(geoIds);
-  if (unique.size !== geoIds.length) throw new Error(`${label}: GEO_ID repetido`);
+  if (unique.size !== geoIds.length) throw new Error(`${label}: repeated GEO_ID`);
   for (const id of geoIds) {
-    if (!new RegExp(`^${PR_COUNTY_GEO_PREFIX}\\d{3}$`).test(id)) throw new Error(`${label}: fila fuera de Puerto Rico o mal formada: ${id}`);
+    if (!new RegExp(`^${PR_COUNTY_GEO_PREFIX}\\d{3}$`).test(id)) throw new Error(`${label}: row outside Puerto Rico or malformed: ${id}`);
   }
 }
 
@@ -108,19 +108,19 @@ export function normalizeRelease(root: string, snapshot: ManifestSnapshot): Norm
   if (!release) throw new Error(`Snapshot desconocido: ${snapshot.snapshotId}`);
 
   const geos = snapshot.files.find((file) => file.kind === "geos");
-  if (!geos) throw new Error(`${snapshot.snapshotId}: falta el archivo de geografías`);
+  if (!geos) throw new Error(`${snapshot.snapshotId}: the geography file is missing`);
   const geoTable = rowsOf(readVerified(root, geos));
   const geoCol = geoTable.header.indexOf("GEO_ID");
   const nameCol = geoTable.header.indexOf("NAME");
-  if (geoCol < 0 || nameCol < 0) throw new Error(`${geos.path}: faltan las columnas GEO_ID o NAME`);
+  if (geoCol < 0 || nameCol < 0) throw new Error(`${geos.path}: the GEO_ID or NAME columns are missing`);
   const names = new Map<string, string>();
   for (const row of geoTable.rows) {
     const name = row[nameCol].replace(/ Municipio, Puerto Rico$/, "");
-    if (name === row[nameCol]) throw new Error(`${geos.path}: nombre inesperado "${row[nameCol]}"`);
+    if (name === row[nameCol]) throw new Error(`${geos.path}: unexpected name "${row[nameCol]}"`);
     names.set(row[geoCol], name);
   }
   assertMunicipioRows([...names.keys()], geos.path);
-  if (new Set(names.values()).size !== EXPECTED_MUNICIPIOS) throw new Error(`${geos.path}: nombres de municipio repetidos`);
+  if (new Set(names.values()).size !== EXPECTED_MUNICIPIOS) throw new Error(`${geos.path}: duplicate municipio names`);
 
   const municipios: NormalizedRelease["municipios"] = {};
   for (const [geoId, name] of [...names].sort(([a], [b]) => a.localeCompare(b))) {
@@ -129,19 +129,19 @@ export function normalizeRelease(root: string, snapshot: ManifestSnapshot): Norm
 
   for (const table of release.tables) {
     const file = snapshot.files.find((item) => item.kind === "table" && item.table === table);
-    if (!file) throw new Error(`${snapshot.snapshotId}: falta la tabla ${table}`);
+    if (!file) throw new Error(`${snapshot.snapshotId}: missing table ${table}`);
     const { header, rows } = rowsOf(readVerified(root, file));
-    if (header[0] !== "GEO_ID") throw new Error(`${file.path}: la primera columna no es GEO_ID`);
+    if (header[0] !== "GEO_ID") throw new Error(`${file.path}: the first column is not GEO_ID`);
     const columns = header.slice(1);
     for (const column of columns) {
-      if (!new RegExp(`^${table}_[EM]\\d{3}$`).test(column)) throw new Error(`${file.path}: columna inesperada ${column}`);
+      if (!new RegExp(`^${table}_[EM]\\d{3}$`).test(column)) throw new Error(`${file.path}: unexpected column ${column}`);
     }
     const geoIds = rows.map((row) => row[0]);
     assertMunicipioRows(geoIds, file.path);
     for (const row of rows) {
-      if (row.length !== header.length) throw new Error(`${file.path}: fila ${row[0]} con ${row.length} columnas`);
+      if (row.length !== header.length) throw new Error(`${file.path}: row ${row[0]} with ${row.length} columns`);
       const target = municipios[row[0].slice(-5)];
-      if (!target) throw new Error(`${file.path}: ${row[0]} no está en el archivo de geografías`);
+      if (!target) throw new Error(`${file.path}: ${row[0]} is not in the geography file`);
       columns.forEach((column, index) => {
         const cell = parseCensusCell(row[index + 1]);
         target.variables[column] = cell.value;
@@ -181,14 +181,14 @@ export function buildGenerated(normalized: NormalizedRelease[]): GeneratedCensus
   const byId = new Map(normalized.map((item) => [item.snapshotId, item]));
   const base = byId.get("acs-2019-2023");
   const layers = byId.get("acs-2020-2024");
-  if (!base || !layers) throw new Error("Faltan releases del Censo");
+  if (!base || !layers) throw new Error("Missing Census releases");
   const ids = Object.keys(base.municipios).sort();
-  if (ids.join() !== Object.keys(layers.municipios).sort().join()) throw new Error("Los releases no tienen los mismos municipios");
+  if (ids.join() !== Object.keys(layers.municipios).sort().join()) throw new Error("The releases do not have the same municipios");
 
   const municipios: GeneratedCensus["municipios"] = {};
   for (const id of ids) {
     if (base.municipios[id].name !== layers.municipios[id].name) {
-      throw new Error(`Nombre distinto para ${id}: ${base.municipios[id].name} / ${layers.municipios[id].name}`);
+      throw new Error(`Different name for ${id}: ${base.municipios[id].name} / ${layers.municipios[id].name}`);
     }
     const values = { "acs-2019-2023": flat(base, id), "acs-2020-2024": flat(layers, id) };
     const metrics: Record<string, MetricValue> = {};
@@ -239,7 +239,7 @@ export function buildCensusArtifacts(root: string): Record<string, string> {
   const manifest = readManifest(root);
   const normalized = RELEASES.map((release) => {
     const snapshot = manifest.snapshots.find((item) => item.snapshotId === release.snapshotId);
-    if (!snapshot) throw new Error(`El manifiesto no tiene ${release.snapshotId}`);
+    if (!snapshot) throw new Error(`The manifest does not have ${release.snapshotId}`);
     return normalizeRelease(root, snapshot);
   });
   const out: Record<string, string> = {};

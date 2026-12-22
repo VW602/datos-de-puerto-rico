@@ -55,15 +55,15 @@ function filesUnder(dir: string): string[] {
   return out;
 }
 
-describe("frontera de publicación", () => {
-  it("el registro tiene exactamente las fuentes de esta versión", () => {
+describe("publication boundary", () => {
+  it("the registry has exactly the sources of this version", () => {
     expect(SOURCES.map((record) => record.datasetId).sort()).toEqual([...V1_SOURCES].sort());
     expect(publicRegistry.records.map((record) => record.datasetId).sort()).toEqual(
       [...V1_SOURCES].sort(),
     );
   });
 
-  it("cada fuente está lista: procedencia verificada y derechos escritos", () => {
+  it("every source is ready: verified provenance and written rights", () => {
     for (const record of SOURCES) {
       expect(record.publicStatus, record.datasetId).toBe("PUBLIC_READY");
       expect(record.readiness, record.datasetId).toBe("READY");
@@ -76,7 +76,7 @@ describe("frontera de publicación", () => {
     }
   });
 
-  it("cada medida del catálogo es pública; ninguna queda escondida en el código", () => {
+  it("every measure in the catalog is public; none is hidden in the code", () => {
     expect(PUBLIC_METRICS.map((metric) => metric.id)).toEqual(
       PR_METRICS.map((metric) => metric.id),
     );
@@ -84,19 +84,19 @@ describe("frontera de publicación", () => {
       expect(publicStatusForMetric(metric.id), metric.id).toBe("PUBLIC_READY");
   });
 
-  it("una medida sin entrada en el registro queda fuera (falla cerrada)", () => {
+  it("a measure without a registry entry is left out (fails closed)", () => {
     expect(publicStatusForMetric("no-existe" as PrMetricId)).toBe("PUBLIC_EXCLUDED");
     expect(isPublicMetric("no-existe" as PrMetricId)).toBe(false);
   });
 
-  it("ningún grupo queda vacío y la medida inicial es pública", () => {
+  it("no group is empty and the initial measure is public", () => {
     expect(PUBLIC_GROUPS).toEqual(METRIC_GROUPS);
     for (const group of PUBLIC_GROUPS)
       expect(publicMetricsInGroup(group).length, group).toBeGreaterThan(0);
     expect(isPublicMetric(DEFAULT_METRIC_ID)).toBe(true);
   });
 
-  it("el teclado nunca cae en una medida que no existe", () => {
+  it("the keyboard never lands on a measure that does not exist", () => {
     for (const metric of PUBLIC_METRICS) {
       const pool = publicMetricsInGroup(metricGroup(metric.id));
       const index = pool.findIndex((item) => item.id === metric.id);
@@ -108,7 +108,7 @@ describe("frontera de publicación", () => {
     }
   });
 
-  it("ningún ranking por municipio queda vacío", () => {
+  it("no municipio ranking is empty", () => {
     for (const metric of PUBLIC_METRICS) {
       if (metric.id === "obesity" || metric.id === "inactivity") continue;
       const ranked = rankByMetric(publicPlaces, metric.id, metric.scale).ranked.length;
@@ -119,14 +119,14 @@ describe("frontera de publicación", () => {
     }
   });
 
-  it("solo publican agencias permitidas, y cada medida dice una de ellas", () => {
+  it("only allowed agencies publish, and each measure names one of them", () => {
     for (const record of SOURCES)
       expect(record.sourceAgency, record.datasetId).toMatch(ALLOWED_AGENCY);
     for (const metric of PR_METRICS)
       expect(metric.source, metric.id).toMatch(ALLOWED_METRIC_SOURCE);
   });
 
-  it("los archivos públicos son solo los esperados", () => {
+  it("the public files are only the expected ones", () => {
     expect(filesUnder("public").sort()).toEqual([
       "public/favicon.ico",
       "public/favicon.svg",
@@ -149,11 +149,11 @@ describe("frontera de publicación", () => {
       expect(file).toMatch(/^data\/generated\/fema-projects\/\d+\.json$/);
   });
 
-  it("no hay datos de investigación sin resolver en el repositorio", () => {
+  it("there is no unresolved research data in the repository", () => {
     expect(existsSync(join(ROOT, "data/research"))).toBe(false);
   });
 
-  it("el mapa usa la geometría generada desde TIGER/Line", () => {
+  it("the map uses the geometry generated from TIGER/Line", () => {
     const map = sourceById("geometria-municipios")!;
     expect(map.files).toContain("data/generated/municipios.geometry.json");
     expect(existsSync(join(ROOT, "data/generated/municipios.geometry.json"))).toBe(true);

@@ -5,17 +5,17 @@ import { municipios } from "./places";
 const ids = municipios.map((place) => place.id);
 const names = municipios.map((place) => place.name);
 
-describe("los 78 municipios", () => {
-  it("son exactamente 78", () => {
+describe("the 78 municipios", () => {
+  it("are exactly 78", () => {
     expect(municipios).toHaveLength(78);
   });
 
-  it("tienen identificadores únicos con forma de código FIPS de Puerto Rico", () => {
+  it("have unique identifiers shaped like a Puerto Rico FIPS code", () => {
     expect(new Set(ids).size).toBe(78);
     for (const id of ids) expect(id).toMatch(/^72\d{3}$/);
   });
 
-  it("tienen nombres válidos, sin espacios sobrantes y sin repetir", () => {
+  it("have valid names, without extra spaces and without repeats", () => {
     for (const name of names) {
       expect(name.trim()).toBe(name);
       expect(name.length).toBeGreaterThan(1);
@@ -25,8 +25,8 @@ describe("los 78 municipios", () => {
   });
 });
 
-describe("las capas se unen a los municipios", () => {
-  it("la geometría tiene un polígono por municipio, con el mismo id y nombre", () => {
+describe("the layers join to the municipios", () => {
+  it("the geometry has one polygon per municipio, with the same id and name", () => {
     const features = (geometry as unknown as GeoJSON.FeatureCollection).features;
     expect(features).toHaveLength(78);
     const byId = new Map(municipios.map((place) => [place.id, place.name]));
@@ -37,8 +37,8 @@ describe("las capas se unen a los municipios", () => {
   });
 });
 
-describe("las cifras base cuadran entre sí", () => {
-  it("la población es igual a hombres más mujeres, y los grupos de edad suman lo mismo", () => {
+describe("the base figures agree with each other", () => {
+  it("population equals men plus women, and the age groups add up to the same", () => {
     for (const place of municipios) {
       expect(place.male + place.female, place.name).toBe(place.values.population);
       const ages = place.ages.reduce((sum, band) => sum + band.male + band.female, 0);
@@ -46,7 +46,7 @@ describe("las cifras base cuadran entre sí", () => {
     }
   });
 
-  it("la tasa de muertes de tránsito sale de las muertes de FARS y la población del ACS", () => {
+  it("the traffic death rate comes from FARS deaths and the ACS population", () => {
     for (const place of municipios) {
       const rate = (place.trafficDeaths / 2 / place.values.population!) * 100_000;
       expect(Math.abs(rate - place.values.traffic!), place.name).toBeLessThanOrEqual(0.005);

@@ -81,7 +81,7 @@ export async function fetchOnce(
       problem = error instanceof Error ? error.message : String(error);
       if (/^HTTP \d+$/.test(problem) && !RETRYABLE.has(Number(problem.slice(5)))) throw error;
     }
-    if (attempt >= 2) throw new Error(`${problem} (2 intentos)`);
+    if (attempt >= 2) throw new Error(`${problem} (2 attempts)`);
     console.log(`  ${url}: ${problem}; nuevo intento en ${Math.round(RETRY_WAIT_MS / 1000)} s`);
     await sleep(RETRY_WAIT_MS);
   }
@@ -137,7 +137,7 @@ async function updateSource<T>(opts: {
       raw: {
         sha256: sha256(fetched.text),
         bytes: Buffer.byteLength(fetched.text),
-        note: `Respuesta exacta de ${opts.url}; solo en la copia local (${RAW_CACHE_DIR}).${fetched.notModified ? " La fuente respondió 304 (sin cambios): se reusó la copia local verificada." : ""}`,
+        note: `Respuesta exacta de ${opts.url}; solo en la copia local (${RAW_CACHE_DIR}).${fetched.notModified ? " The source responded 304 (not modified): the verified local copy was reused." : ""}`,
       },
       lastAttempt: { at: retrievedAt, ok: true, error: null },
       data: normalized.data,
@@ -162,7 +162,7 @@ async function updateSource<T>(opts: {
     }
     atomicWrite(outPath, stableJson(snapshot as Snapshot<unknown>, opts.listKey));
     console.log(
-      `${opts.name}: ${(snapshot.data as Record<string, unknown[]>)[opts.listKey].length} registros${fetched.notModified ? " (sin cambios)" : ""}, ${retrievedAt}`,
+      `${opts.name}: ${(snapshot.data as Record<string, unknown[]>)[opts.listKey].length} records${fetched.notModified ? " (unchanged)" : ""}, ${retrievedAt}`,
     );
     return true;
   } catch (error) {
@@ -175,7 +175,7 @@ async function updateSource<T>(opts: {
     );
     atomicWrite(outPath, stableJson(failed as Snapshot<unknown>, opts.listKey));
     console.error(
-      `${opts.name}: falló (${message}). Se conserva la última copia buena${previous?.retrievedAt ? ` del ${previous.retrievedAt}` : " (no hay ninguna)"}.`,
+      `${opts.name}: failed (${message}). The last good copy is kept${previous?.retrievedAt ? ` from ${previous.retrievedAt}` : " (there is none)"}.`,
     );
     return false;
   }

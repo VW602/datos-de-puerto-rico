@@ -29,16 +29,16 @@ const path = join(ROOT, OUTPUT);
 const current = existsSync(path) ? readFileSync(path, "utf8") : null;
 
 if (current === content) {
-  console.log("Sin cambios.");
+  console.log("No changes.");
 } else if (process.argv.includes("--check")) {
-  console.error(`Desactualizado: ${OUTPUT}`);
+  console.error(`Out of date: ${OUTPUT}`);
   process.exit(1);
 } else if (current !== null && !process.argv.includes("--allow-changes")) {
   console.error(
-    `${OUTPUT} cambiaría. No se sobrescribe sin revisar: usa --allow-changes si el cambio es esperado.`,
+    `${OUTPUT} would change. Not overwritten without review: use --allow-changes if the change is expected.`,
   );
   process.exit(1);
 } else {
   writeFileSync(path, content);
-  console.log(`Escrito: ${OUTPUT}`);
+  console.log(`Wrote: ${OUTPUT}`);
 }

@@ -32,18 +32,18 @@ export function isoUtc(value: unknown, where: string): string | null {
       : typeof value === "string"
         ? new Date(value)
         : null;
-  if (!d || Number.isNaN(d.getTime())) fail(`${where}: fecha inválida (${String(value)})`);
+  if (!d || Number.isNaN(d.getTime())) fail(`${where}: invalid date (${String(value)})`);
   return d!.toISOString();
 }
 const num = (value: unknown, where: string): number | null => {
   if (value === null || value === undefined) return null;
   if (typeof value !== "number" || !Number.isFinite(value))
-    fail(`${where}: número inválido (${String(value)})`);
+    fail(`${where}: invalid number (${String(value)})`);
   return value as number;
 };
 const int = (value: unknown, where: string): number | null => {
   const n = num(value, where);
-  if (n !== null && !Number.isInteger(n)) fail(`${where}: entero inválido (${n})`);
+  if (n !== null && !Number.isInteger(n)) fail(`${where}: invalid integer (${n})`);
   return n;
 };
 const str = (value: unknown): string | null =>
@@ -100,17 +100,17 @@ export function normalizeNws(
 ): { sourceUpdatedAt: string | null; alerts: NwsAlert[] } {
   const json = JSON.parse(rawText) as { type?: string; updated?: string; features?: unknown };
   if (json.type !== "FeatureCollection" || !Array.isArray(json.features))
-    fail("NWS: la respuesta no es una colección de alertas");
+    fail("NWS: the response is not an alert collection");
   const seen = new Set<string>();
   const alerts = (json.features as { properties?: Record<string, unknown> }[]).map((feature, i) => {
-    const p = feature.properties ?? fail(`NWS #${i}: sin propiedades`);
+    const p = feature.properties ?? fail(`NWS #${i}: no properties`);
     const where = `NWS ${String(p.id ?? `#${i}`)}`;
-    const id = str(p.id) ?? fail(`${where}: sin ID`);
-    if (seen.has(id)) fail(`${where}: alerta repetida`);
+    const id = str(p.id) ?? fail(`${where}: no ID`);
+    if (seen.has(id)) fail(`${where}: duplicate alert`);
     seen.add(id);
     const severity = String(p.severity ?? "Unknown");
     if (!(NWS_SEVERITIES as readonly string[]).includes(severity))
-      fail(`${where}: severidad fuera de la lista de NWS (${severity})`);
+      fail(`${where}: severity not in the NWS list (${severity})`);
     const geocode = (p.geocode ?? {}) as { SAME?: unknown; UGC?: unknown };
     const same = Array.isArray(geocode.SAME) ? (geocode.SAME as unknown[]).map(String) : [];
     const ugc = Array.isArray(geocode.UGC) ? (geocode.UGC as unknown[]).map(String) : [];
@@ -129,20 +129,19 @@ export function normalizeNws(
     const onset = isoUtc(p.onset, `${where} onset`);
     const expires = isoUtc(p.expires, `${where} expires`);
     const ends = isoUtc(p.ends, `${where} ends`);
-    if (effective && expires && expires < effective)
-      fail(`${where}: expira antes de entrar en vigor`);
-    if (onset && ends && ends < onset) fail(`${where}: termina antes de empezar`);
+    if (effective && expires && expires < effective) fail(`${where}: expires before taking effect`);
+    if (onset && ends && ends < onset) fail(`${where}: ends before it starts`);
     const description = excerpt(p.description, NWS_DESCRIPTION_MAX);
     const instruction = excerpt(p.instruction, NWS_INSTRUCTION_MAX);
     const alert: NwsAlert = {
       id,
-      event: str(p.event) ?? fail(`${where}: sin evento`),
+      event: str(p.event) ?? fail(`${where}: no event`),
       headline: str(p.headline),
       severity: severity as NwsAlert["severity"],
       certainty: str(p.certainty),
       urgency: str(p.urgency),
-      status: str(p.status) ?? fail(`${where}: sin estado`),
-      messageType: str(p.messageType) ?? fail(`${where}: sin tipo de mensaje`),
+      status: str(p.status) ?? fail(`${where}: no status`),
+      messageType: str(p.messageType) ?? fail(`${where}: no message type`),
       effective,
       onset,
       expires,
@@ -213,45 +212,45 @@ export function normalizeUsgs(rawText: string): {
     features?: unknown;
   };
   if (json.type !== "FeatureCollection" || !Array.isArray(json.features))
-    fail("USGS: la respuesta no es una colección de sismos");
+    fail("USGS: the response is not an earthquake collection");
   if (json.metadata?.status !== undefined && json.metadata.status !== 200)
-    fail(`USGS: estado ${json.metadata.status}`);
+    fail(`USGS: status ${json.metadata.status}`);
   const features = json.features as {
     id?: unknown;
     properties?: Record<string, unknown>;
     geometry?: { coordinates?: unknown };
   }[];
   if (typeof json.metadata?.count === "number" && json.metadata.count !== features.length)
-    fail("USGS: metadata.count no coincide con los eventos");
+    fail("USGS: metadata.count does not match the events");
   const seen = new Set<string>();
   const events: Earthquake[] = [];
   for (const [i, f] of features.entries()) {
-    const id = str(f.id) ?? fail(`USGS #${i}: sin ID`);
+    const id = str(f.id) ?? fail(`USGS #${i}: no ID`);
     const where = `USGS ${id}`;
-    if (seen.has(id)) fail(`${where}: evento repetido`);
+    if (seen.has(id)) fail(`${where}: duplicate event`);
     seen.add(id);
     const c = f.geometry?.coordinates;
-    if (!Array.isArray(c) || c.length < 2) fail(`${where}: sin coordenadas`);
+    if (!Array.isArray(c) || c.length < 2) fail(`${where}: no coordinates`);
     const lon = num((c as unknown[])[0], `${where} longitud`);
     const lat = num((c as unknown[])[1], `${where} latitud`);
     if (lon === null || lat === null || lat < -90 || lat > 90 || lon < -180 || lon > 180)
-      fail(`${where}: coordenadas inválidas`);
+      fail(`${where}: invalid coordinates`);
     if (!inRegion(lat!, lon!)) continue;
-    const p = f.properties ?? fail(`${where}: sin propiedades`);
+    const p = f.properties ?? fail(`${where}: no properties`);
     const mag = num(p.mag, `${where} magnitud`);
-    if (mag !== null && (mag < -2 || mag > 10)) fail(`${where}: magnitud fuera de rango (${mag})`);
-    const depth = num((c as unknown[])[2] ?? null, `${where} profundidad`);
+    if (mag !== null && (mag < -2 || mag > 10)) fail(`${where}: magnitude out of range (${mag})`);
+    const depth = num((c as unknown[])[2] ?? null, `${where} depth`);
     if (depth !== null && (depth < -10 || depth > 800))
-      fail(`${where}: profundidad fuera de rango (${depth})`);
+      fail(`${where}: depth out of range (${depth})`);
     const tsunami = int(p.tsunami, `${where} tsunami`);
     if (tsunami !== null && tsunami !== 0 && tsunami !== 1)
-      fail(`${where}: bandera tsunami inválida (${tsunami})`);
+      fail(`${where}: invalid tsunami flag (${tsunami})`);
     events.push({
       id,
       mag,
       magType: str(p.magType),
       place: str(p.place),
-      time: isoUtc(p.time, `${where} time`) ?? fail(`${where}: sin hora`),
+      time: isoUtc(p.time, `${where} time`) ?? fail(`${where}: no time`),
       updated: isoUtc(p.updated, `${where} updated`),
       latitude: lat!,
       longitude: lon!,
@@ -325,7 +324,7 @@ export function nwsSnapshot(args: {
 }): Snapshot<NwsData> {
   for (const a of args.data.alerts)
     if (Object.keys(a).join() !== NWS_FIELDS.join())
-      fail(`NWS ${a.id}: campos fuera de la lista permitida`);
+      fail(`NWS ${a.id}: fields outside the allowlist`);
   return {
     schemaVersion: LIVE_SCHEMA_VERSION,
     source: { ...NWS },
@@ -349,7 +348,7 @@ export function usgsSnapshot(args: {
 }): Snapshot<UsgsData> {
   for (const e of args.data.events)
     if (Object.keys(e).join() !== USGS_FIELDS.join())
-      fail(`USGS ${e.id}: campos fuera de la lista permitida`);
+      fail(`USGS ${e.id}: fields outside the allowlist`);
   return {
     schemaVersion: LIVE_SCHEMA_VERSION,
     source: { ...USGS },
@@ -384,7 +383,7 @@ export function recordFailure<T>(
     data: T;
   }) => Snapshot<T>,
 ): Snapshot<T> {
-  if (attempt.ok) fail("recordFailure: el intento no falló");
+  if (attempt.ok) fail("recordFailure: the attempt did not fail");
   if (previous)
     return build({
       retrievedAt: previous.retrievedAt,

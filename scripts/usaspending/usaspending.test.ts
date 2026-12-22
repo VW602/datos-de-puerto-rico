@@ -79,8 +79,8 @@ type Row = {
 const rows = (json: Record<string, unknown>) => json.results as Row[];
 const fy = data.fiscalYear;
 
-describe("USAspending: plan de pedidos", () => {
-  it("los grupos de tipo de adjudicación cubren todos los códigos que acepta la API, sin repetir", () => {
+describe("USAspending: request plan", () => {
+  it("the award type groups cover every code the API accepts, with no repeats", () => {
     // Valid values listed by the API itself for filters|award_type_codes.
     const api = [
       "IDV_A",
@@ -123,7 +123,7 @@ describe("USAspending: plan de pedidos", () => {
     expect([...PROCUREMENT_CODES, ...ASSISTANCE_CODES].sort()).toEqual([...api].sort());
   });
 
-  it("la huella del plan es determinista y cambia si cambia un pedido", () => {
+  it("the plan fingerprint is deterministic and changes if a request changes", () => {
     const ids = Object.keys(census.municipios);
     const plan = planRequests(ids, fy);
     expect(planFingerprint(plan)).toBe(planFingerprint(planRequests([...ids].reverse(), fy)));
@@ -135,7 +135,7 @@ describe("USAspending: plan de pedidos", () => {
     expect(new Set(plan.map((p) => p.key)).size).toBe(plan.length);
   });
 
-  it("todo es por lugar de ejecución: nunca por ubicación de quien recibe", () => {
+  it("everything is by place of performance: never by recipient location", () => {
     for (const request of planRequests(Object.keys(census.municipios), fy)) {
       const body = JSON.stringify(request.body ?? {});
       expect(body).not.toMatch(/recipient_location|recipient_locations|recipient_search_text/);
@@ -144,7 +144,7 @@ describe("USAspending: plan de pedidos", () => {
     }
   });
 
-  it("el ID de un pedido no depende del orden de las claves", () => {
+  it("a request's ID does not depend on key order", () => {
     expect(requestId("POST", "x/", { a: 1, b: [1, 2] })).toBe(
       requestId("POST", "x/", { b: [1, 2], a: 1 }),
     );
@@ -155,7 +155,7 @@ describe("USAspending: plan de pedidos", () => {
   });
 });
 
-describe("USAspending: copia temporal reanudable", () => {
+describe("USAspending: resumable staging copy", () => {
   const request = { endpoint: "search/spending_by_geography/", paged: false };
   const text = JSON.stringify({ results: [] });
   const meta: StagedMeta = {
@@ -181,7 +181,7 @@ describe("USAspending: copia temporal reanudable", () => {
     planFingerprint: "plan-1",
   };
 
-  it("reusa solo una respuesta a un pedido idéntico, intacta y válida", () => {
+  it("reuses only a response to an identical request, intact and valid", () => {
     expect(cacheMatches(meta, expected, Buffer.from(text), request)).toBe(true);
     // Same request under a new plan: validated against it and reusable (the updater logs the plan change).
     expect(
@@ -197,10 +197,10 @@ describe("USAspending: copia temporal reanudable", () => {
     );
   });
 
-  it("no acepta respuestas vacías, cortadas o con error de la API", () => {
+  it("does not accept empty, truncated or API-error responses", () => {
     expect(responseProblem("", request)).toMatch(/JSON/);
     expect(responseProblem('{"results":[', request)).toMatch(/JSON/);
-    expect(responseProblem('{"detail":"bad"}', request)).toMatch(/error de la API/);
+    expect(responseProblem('{"detail":"bad"}', request)).toMatch(/API error/);
     expect(responseProblem("{}", request)).toMatch(/results/);
     expect(responseProblem('{"results":[]}', { endpoint: "search/x/", paged: true })).toMatch(
       /page_metadata/,
@@ -208,8 +208,8 @@ describe("USAspending: copia temporal reanudable", () => {
   });
 });
 
-describe("USAspending: años fiscales", () => {
-  it("un año fiscal federal va del 1 de octubre al 30 de septiembre", () => {
+describe("USAspending: fiscal years", () => {
+  it("a federal fiscal year runs from October 1 to September 30", () => {
     expect(fiscalYearBounds(2026)).toEqual({ start: "2025-10-01", end: "2026-09-30" });
     expect(latestCompleteFiscalYear("2026-09-30")).toBe(2025);
     expect(latestCompleteFiscalYear("2026-10-01")).toBe(2026);
@@ -217,7 +217,7 @@ describe("USAspending: años fiscales", () => {
     expect(data.history).toEqual([fy - 4, fy - 3, fy - 2, fy - 1, fy]);
   });
 
-  it("falla si un pedido no cubre el año fiscal completo", () => {
+  it("fails if a request does not cover the full fiscal year", () => {
     const dir = scratch();
     const m = readManifest(dir) as UsaManifest;
     const file = m.files.find((f) => f.key === `fy${fy}/geo-state-transactions-all`)!;
@@ -229,27 +229,27 @@ describe("USAspending: años fiscales", () => {
   });
 });
 
-describe("USAspending: geografía", () => {
-  it("los 78 municipios con sus códigos y nombres del Censo; ningún municipio inventado", () => {
+describe("USAspending: geography", () => {
+  it("the 78 municipios with their Census codes and names; no invented municipio", () => {
     expect(Object.keys(data.municipios).sort()).toEqual(Object.keys(census.municipios).sort());
     for (const [id, m] of Object.entries(data.municipios))
       expect(m.name).toBe(census.municipios[id].name);
   });
 
-  it("falla con un código de municipio que no existe o con otro nombre", () => {
+  it("fails on a municipio code that does not exist or a different name", () => {
     const a = scratch();
     edit(a, `fy${fy}/geo-county-transactions-all`, (json) => {
       rows(json)[0].shape_code = "72999";
     });
-    expect(() => buildFunds(a)).toThrow(/no es un municipio/);
+    expect(() => buildFunds(a)).toThrow(/is not a Puerto Rico municipio/);
     const b = scratch();
     edit(b, `fy${fy}/geo-county-transactions-all`, (json) => {
       rows(json)[0].display_name = "Otro Municipio";
     });
-    expect(() => buildFunds(b)).toThrow(/se llama/);
+    expect(() => buildFunds(b)).toThrow(/is named/);
   });
 
-  it("los cuatro estados geográficos suman el total de Puerto Rico, cada año", () => {
+  it("the four geographic states add up to the Puerto Rico total, every year", () => {
     for (const year of data.island.history) {
       const sum = GEO_STATES.reduce((a, k) => a + year.states[k], 0);
       expect(Math.abs(sum - year.total)).toBeLessThanOrEqual(tolerance(GEO_STATES.length));
@@ -265,7 +265,7 @@ describe("USAspending: geografía", () => {
     expect(Math.abs(uncertain - s.MUNICIPIO_UNCERTAIN)).toBeLessThanOrEqual(tolerance(78));
   });
 
-  it("lo que es para todo Puerto Rico no se le asigna a ningún municipio", () => {
+  it("what is for all of Puerto Rico is not assigned to any municipio", () => {
     const statewide = data.island.states.PUERTO_RICO_STATEWIDE;
     for (const m of Object.values(data.municipios)) {
       expect(m.attributable ?? 0).toBeLessThan(statewide);
@@ -276,7 +276,7 @@ describe("USAspending: geografía", () => {
     }
   });
 
-  it("San Juan: lo atribuible es mucho menos que lo registrado allí", () => {
+  it("San Juan: the attributable amount is much less than what is recorded there", () => {
     const sj = data.municipios[SAN_JUAN];
     expect(sj.recorded!).toBeGreaterThan(sj.attributable!);
     expect(sj.uncertain).toBeGreaterThan(0);
@@ -287,7 +287,7 @@ describe("USAspending: geografía", () => {
     expect(attributablePrograms).not.toContain("97.036");
   });
 
-  it("clasificar no depende del orden ni reasigna por concentración", () => {
+  it("classification does not depend on order and does not reassign by concentration", () => {
     const geo = (rows: [string, number][], state: number): Geo => ({
       byId: new Map(
         rows.map(([id, v]) => [id, { shape_code: id, display_name: "", aggregated_amount: v }]),
@@ -320,15 +320,15 @@ describe("USAspending: geografía", () => {
   });
 });
 
-describe("USAspending: dinero", () => {
-  it("un desembolso no reportado queda vacío; un $0 real queda en $0", () => {
+describe("USAspending: money", () => {
+  it("an unreported outlay stays empty; a real $0 stays $0", () => {
     expect(sumOutlays([null, null])).toBeNull();
     expect(sumOutlays([])).toBeNull();
     expect(sumOutlays([0, null])).toBe(0);
     expect(sumOutlays([0])).toBe(0);
   });
 
-  it("al tocar la copia: desembolsos nulos siguen nulos; un monto $0 sigue en $0", () => {
+  it("when the copy is touched: null outlays stay null; a $0 amount stays $0", () => {
     // Ponce's outlays become "not reported" in every award-level response, and
     // the Puerto Rico totals lose them too, so the snapshot stays consistent.
     const dir = scratch();
@@ -355,7 +355,7 @@ describe("USAspending: dinero", () => {
     });
   });
 
-  it("un neto negativo sobrevive de la copia cruda al archivo generado, con su signo", () => {
+  it("a net negative survives from the raw copy to the generated file, with its sign", () => {
     // Make one municipio's contracts net negative, consistently in every response that adds them up.
     const id = Object.keys(data.municipios).find(
       (k) => data.municipios[k].contracts > 0 && data.municipios[k].contractAgencies.length > 0,
@@ -397,40 +397,40 @@ describe("USAspending: dinero", () => {
     expect(buildFunds(dir).content).toContain(`"attributable":${after.attributable}`);
   });
 
-  it("los montos que no son números finitos se rechazan", () => {
+  it("amounts that are not finite numbers are rejected", () => {
     const dir = scratch();
     edit(dir, `fy${fy}/geo-county-transactions-all`, (json) => {
       (rows(json)[0] as { aggregated_amount: unknown }).aggregated_amount = "12";
     });
-    expect(() => buildFunds(dir)).toThrow(/no numérico/);
+    expect(() => buildFunds(dir)).toThrow(/non-numeric/);
   });
 
-  it("los desgloses suman su parte: un dólar de más en un programa hace fallar", () => {
+  it("the breakdowns add up to their part: one extra dollar in a program makes it fail", () => {
     const dir = scratch();
     edit(dir, `fy${fy}/municipio/${PONCE}/program-all`, (json) => {
       (json.results as { amount: number }[])[0].amount += 1;
     });
-    expect(() => buildFunds(dir)).toThrow(/programas vs. asistencia/);
+    expect(() => buildFunds(dir)).toThrow(/programs vs. assistance/);
   });
 
-  it("una página repetida no se cuenta dos veces: falla", () => {
+  it("a repeated page is not counted twice: it fails", () => {
     const dir = scratch();
     edit(dir, `fy${fy}/municipio/${SAN_JUAN}/program-all`, (json) => {
       const r = json.results as unknown[];
       r.push(r[0]);
     });
-    expect(() => buildFunds(dir)).toThrow(/repetido/);
+    expect(() => buildFunds(dir)).toThrow(/repeated/);
   });
 
-  it("un municipio repetido en la respuesta hace fallar", () => {
+  it("a repeated municipio in the response makes it fail", () => {
     const dir = scratch();
     edit(dir, `fy${fy}/geo-county-transactions-procurement`, (json) => {
       rows(json).push({ ...rows(json)[0] });
     });
-    expect(() => buildFunds(dir)).toThrow(/repetido/);
+    expect(() => buildFunds(dir)).toThrow(/repeated/);
   });
 
-  it("obligado y desembolsado son cifras distintas: CDBG-DR de Puerto Rico", () => {
+  it("obligated and outlaid are different figures: Puerto Rico CDBG-DR", () => {
     const byId = new Map(data.cdbg.map((c) => [c.awardId, c]));
     for (const id of ["B-18-DP-72-0001", "B-18-DP-72-0002", "B-18-DE-72-0001", "B-17-DM-72-0001"]) {
       const award = byId.get(id)!;
@@ -445,7 +445,7 @@ describe("USAspending: dinero", () => {
     ).toBeLessThan(0.5);
   });
 
-  it("no guarda nombres ni direcciones de recipientes", () => {
+  it("stores no recipient names or addresses", () => {
     expect(committed).not.toMatch(/recipient|Recipient|DUNS|UEI|address/);
     for (const file of manifest.files.filter((f) => f.key === "cdbg-dr/awards")) {
       expect(readFileSync(join(ROOT, file.path), "utf8")).not.toMatch(
@@ -456,15 +456,15 @@ describe("USAspending: dinero", () => {
 });
 
 describe("USAspending: reproducible", () => {
-  it("el archivo publicado es exactamente lo que genera la copia guardada", () => {
+  it("the published file is exactly what the stored copy generates", () => {
     expect(buildFunds(ROOT).content).toBe(committed);
   });
 
-  it("generar dos veces da los mismos bytes", () => {
+  it("generating twice gives the same bytes", () => {
     expect(buildFunds(ROOT).content).toBe(buildFunds(ROOT).content);
   });
 
-  it("falla si un archivo crudo no coincide con su SHA-256", () => {
+  it("fails if a raw file does not match its SHA-256", () => {
     const dir = scratch();
     const m = readManifest(dir);
     const path = join(dir, m.files[5].path);
@@ -472,21 +472,21 @@ describe("USAspending: reproducible", () => {
     expect(() => buildFunds(dir)).toThrow(/Checksum/);
   });
 
-  it("falla si la copia se hizo con otro plan, o le falta un pedido", () => {
+  it("fails if the copy was made with a different plan, or a request is missing", () => {
     const a = scratch();
     const m = readManifest(a);
     writeFileSync(join(a, MANIFEST), JSON.stringify({ ...m, planFingerprint: "otro" }));
-    expect(() => buildFunds(a)).toThrow(/otro plan/);
+    expect(() => buildFunds(a)).toThrow(/different request plan/);
     const b = scratch();
     const n = readManifest(b);
     writeFileSync(
       join(b, MANIFEST),
       JSON.stringify({ ...n, files: n.files.filter((f) => f.key !== `fy${fy}/island/count-all`) }),
     );
-    expect(() => buildFunds(b)).toThrow(/Falta el pedido/);
+    expect(() => buildFunds(b)).toThrow(/Missing request/);
   });
 
-  it("--check detecta un archivo generado desactualizado", () => {
+  it("--check detects an out-of-date generated file", () => {
     const dir = scratch();
     const run = () =>
       spawnSync(
@@ -498,10 +498,10 @@ describe("USAspending: reproducible", () => {
     writeFileSync(join(dir, OUTPUT), committed.replace(/"fiscalYear": \d+/, '"fiscalYear": 1999'));
     const stale = run();
     expect(stale.status).toBe(1);
-    expect(stale.stderr).toMatch(/Desactualizado/);
+    expect(stale.stderr).toMatch(/Out of date/);
   });
 
-  it("guarda la fecha de obtención y la fecha de actualización de USAspending, sin fijarlas en el código", () => {
+  it("stores the retrieval date and the USAspending update date, without fixing them in the code", () => {
     expect(manifest.retrievedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(data.source.retrievedAt).toBe(manifest.retrievedAt);
     expect(data.source.sourceLastUpdated).toMatch(/^\d{4}-\d{2}-\d{2}$/);

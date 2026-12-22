@@ -61,15 +61,15 @@ function editSeries(dir: string, seriesId: string, edit: (points: Point[]) => Po
 
 const PONCE = "72113";
 
-describe("BLS LAUS: identidad y cobertura", () => {
-  it("cubre los 78 municipios del Censo, con los mismos códigos y nombres", () => {
+describe("BLS LAUS: identity and coverage", () => {
+  it("covers the 78 Census municipios, with the same codes and names", () => {
     expect(Object.keys(data.municipios)).toHaveLength(78);
     expect(Object.keys(data.municipios).sort()).toEqual(Object.keys(census.municipios).sort());
     for (const [id, block] of Object.entries(data.municipios))
       expect(block.name, id).toBe(census.municipios[id].name);
   });
 
-  it("cada municipio usa sus propias series LAUCN{FIPS}, sin repetir", () => {
+  it("each municipio uses its own LAUCN{FIPS} series, with no repeats", () => {
     const all: string[] = [];
     for (const [id, block] of Object.entries(data.municipios)) {
       for (const m of MEASURE_KEYS) {
@@ -83,7 +83,7 @@ describe("BLS LAUS: identidad y cobertura", () => {
     for (const m of MEASURE_KEYS) expect(data.puertoRico.series[m]).toBe(puertoRicoSeries(m));
   });
 
-  it("los IDs de serie tienen 20 caracteres y las medidas son 03/04/05/06", () => {
+  it("series IDs are 20 characters long and the measures are 03/04/05/06", () => {
     expect(municipioSeries(PONCE, "rate")).toBe("LAUCN721130000000003");
     expect(municipioSeries(PONCE, "unemployment")).toBe("LAUCN721130000000004");
     expect(municipioSeries(PONCE, "employment")).toBe("LAUCN721130000000005");
@@ -92,8 +92,8 @@ describe("BLS LAUS: identidad y cobertura", () => {
   });
 });
 
-describe("BLS LAUS: meses y valores", () => {
-  it("el último mes es el último común de todas las series, no uno fijo en el código", () => {
+describe("BLS LAUS: months and values", () => {
+  it("the latest month is the latest one common to every series, not one fixed in the code", () => {
     expect(data.latest).toBe(data.months[data.months.length - 1]);
     expect(data.latest).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
     const manifest = readManifest(ROOT);
@@ -110,14 +110,14 @@ describe("BLS LAUS: meses y valores", () => {
     }
   });
 
-  it("guarda historia suficiente para el mes anterior, el cambio de 12 meses y la tendencia, sin décadas", () => {
+  it("keeps enough history for the previous month, the 12-month change and the trend, without decades", () => {
     expect(data.months.length).toBeGreaterThanOrEqual(13);
     expect(data.months.length).toBeLessThanOrEqual(36);
     for (let i = 1; i < data.months.length; i++)
       expect(data.months[i] > data.months[i - 1]).toBe(true);
   });
 
-  it("las cuatro medidas tienen un valor por mes, dentro de rango", () => {
+  it("the four measures have one value per month, within range", () => {
     for (const block of [data.puertoRico, ...Object.values(data.municipios)]) {
       for (const m of MEASURE_KEYS) expect(block[m]).toHaveLength(data.months.length);
       for (let i = 0; i < data.months.length; i++) {
@@ -133,7 +133,7 @@ describe("BLS LAUS: meses y valores", () => {
     }
   });
 
-  it("Ponce: los valores son los que publica BLS", () => {
+  it("Ponce: the values are the ones BLS publishes", () => {
     const ponce = data.municipios[PONCE];
     const i = data.months.indexOf(data.latest);
     const manifest = readManifest(ROOT);
@@ -145,7 +145,7 @@ describe("BLS LAUS: meses y valores", () => {
     expect(ponce.rate[i]).toBe(Number(raw.value));
   });
 
-  it("marca como preliminar el mes que BLS marca con P", () => {
+  it("marks as preliminary the month BLS marks with P", () => {
     const flagged = new Set<string>();
     for (const batch of readManifest(ROOT).batches) {
       const body = JSON.parse(read(batch.path)) as Batch;
@@ -158,11 +158,11 @@ describe("BLS LAUS: meses y valores", () => {
     expect(data.preliminary).toContain(data.latest);
   });
 
-  it("los datos guardados no tienen huecos, y la lista de faltantes lo dice", () => {
+  it("the stored data has no gaps, and the list of missing values says so", () => {
     expect(data.missing).toEqual([]);
   });
 
-  it("un valor que BLS no publica queda vacío con su razón, nunca 0", () => {
+  it("a value BLS does not publish stays empty with its reason, never 0", () => {
     const dir = scratch();
     const month = data.months[5];
     editSeries(dir, municipioSeries(PONCE, "rate"), (points) =>
@@ -176,7 +176,7 @@ describe("BLS LAUS: meses y valores", () => {
     ]);
   });
 
-  it("un valor no numérico (p. ej. '-') queda vacío con su razón, nunca 0", () => {
+  it("a non-numeric value (e.g. '-') stays empty with its reason, never 0", () => {
     const dir = scratch();
     const month = data.months[3];
     editSeries(dir, municipioSeries(PONCE, "unemployment"), (points) =>
@@ -190,22 +190,22 @@ describe("BLS LAUS: meses y valores", () => {
   });
 });
 
-describe("BLS LAUS: la generación falla en vez de adivinar", () => {
-  it("falla si una serie no termina en el mismo mes que las demás", () => {
+describe("BLS LAUS: generation fails instead of guessing", () => {
+  it("fails if a series does not end in the same month as the others", () => {
     const dir = scratch();
     editSeries(dir, municipioSeries(PONCE, "rate"), (points) =>
       points.filter((p) => `${p.year}-${p.period.slice(1)}` !== data.latest),
     );
-    expect(() => buildLaus(dir)).toThrow(/mismo mes/);
+    expect(() => buildLaus(dir)).toThrow(/same month/);
   });
 
-  it("falla si falta la serie de un municipio", () => {
+  it("fails if a municipio's series is missing", () => {
     const dir = scratch();
     editSeries(dir, municipioSeries(PONCE, "laborForce"), () => []);
-    expect(() => buildLaus(dir)).toThrow(/Falta la serie/);
+    expect(() => buildLaus(dir)).toThrow(/Missing series/);
   });
 
-  it("falla si faltan municipios en la lista", () => {
+  it("fails if municipios are missing from the list", () => {
     const dir = scratch();
     const manifest = readManifest(dir);
     manifest.municipios = manifest.municipios.slice(1);
@@ -213,7 +213,7 @@ describe("BLS LAUS: la generación falla en vez de adivinar", () => {
     expect(() => buildLaus(dir)).toThrow(/77 municipios/);
   });
 
-  it("falla si un archivo crudo no coincide con su SHA-256", () => {
+  it("fails if a raw file does not match its SHA-256", () => {
     const dir = scratch();
     const manifest = readManifest(dir) as BlsManifest;
     const path = join(dir, manifest.batches[0].path);
@@ -221,34 +221,34 @@ describe("BLS LAUS: la generación falla en vez de adivinar", () => {
     expect(() => buildLaus(dir)).toThrow(/Checksum/);
   });
 
-  it("falla con un periodo inválido", () => {
+  it("fails on an invalid period", () => {
     const dir = scratch();
     editSeries(dir, municipioSeries(PONCE, "rate"), (points) => [
       ...points,
       { ...points[0], period: "M14" },
     ]);
-    expect(() => buildLaus(dir)).toThrow(/periodo inválido/);
+    expect(() => buildLaus(dir)).toThrow(/invalid period/);
   });
 
-  it("falla si empleo + desempleo no suma la fuerza laboral", () => {
+  it("fails if employed + unemployed does not add up to the labor force", () => {
     const dir = scratch();
     editSeries(dir, municipioSeries(PONCE, "employment"), (points) =>
       points.map((p, i) => (i === 0 ? { ...p, value: String(Number(p.value) + 1) } : p)),
     );
-    expect(() => buildLaus(dir)).toThrow(/no suma/);
+    expect(() => buildLaus(dir)).toThrow(/does not add up/);
   });
 });
 
 describe("BLS LAUS: reproducible", () => {
-  it("el archivo publicado es exactamente lo que genera la copia guardada", () => {
+  it("the published file is exactly what the stored copy generates", () => {
     expect(buildLaus(ROOT).content).toBe(committed);
   });
 
-  it("generar dos veces da los mismos bytes", () => {
+  it("generating twice gives the same bytes", () => {
     expect(buildLaus(ROOT).content).toBe(buildLaus(ROOT).content);
   });
 
-  it("--check detecta un archivo generado desactualizado", () => {
+  it("--check detects an out-of-date generated file", () => {
     const dir = scratch();
     const run = () =>
       spawnSync(
@@ -260,10 +260,10 @@ describe("BLS LAUS: reproducible", () => {
     writeFileSync(join(dir, OUTPUT), committed.replace(/"latest": "[^"]+"/, '"latest": "1999-01"'));
     const stale = run();
     expect(stale.status).toBe(1);
-    expect(stale.stderr).toMatch(/Desactualizado/);
+    expect(stale.stderr).toMatch(/Out of date/);
   });
 
-  it("guarda la fecha de descarga, los términos y el aviso textual de BLS", () => {
+  it("stores the download date, the terms and the BLS notice verbatim", () => {
     const manifest = readManifest(ROOT);
     expect(manifest.retrievedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(data.source.retrievedAt).toBe(manifest.retrievedAt);

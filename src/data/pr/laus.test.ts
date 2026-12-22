@@ -26,8 +26,8 @@ const ID = "unemploymentMonthly" as const;
 const latestIndex = laus.months.indexOf(laus.latest);
 const byName = (name: string) => places.find((p) => p.name === name)!;
 
-describe("desempleo mensual en el sitio", () => {
-  it("es una medida pública, con la tasa de BLS del último mes en los 78 municipios", () => {
+describe("monthly unemployment on the site", () => {
+  it("is a public measure, with the BLS rate of the latest month for the 78 municipios", () => {
     expect(isPublicMetric(ID)).toBe(true);
     expect(places).toHaveLength(78);
     const rates = latestRates();
@@ -38,13 +38,13 @@ describe("desempleo mensual en el sitio", () => {
     }
   });
 
-  it("Ponce, San Juan, Cataño, Vieques y Culebra tienen su valor", () => {
+  it("Ponce, San Juan, Cataño, Vieques and Culebra have their value", () => {
     for (const name of ["Ponce", "San Juan", "Cataño", "Vieques", "Culebra"]) {
       expect(typeof byName(name).values[ID], name).toBe("number");
     }
   });
 
-  it("el ranking de los 78 va de mayor a menor tasa", () => {
+  it("the ranking of the 78 goes from highest to lowest rate", () => {
     const metric = prMetricById(ID);
     const ranking = rankByMetric(places, ID, metric.scale);
     expect(ranking.ranked).toHaveLength(78);
@@ -55,7 +55,7 @@ describe("desempleo mensual en el sitio", () => {
     }
   });
 
-  it("dice el mes exacto y si es preliminar", () => {
+  it("states the exact month and whether it is preliminary", () => {
     const metric = prMetricById(ID);
     expect(metric.label).toBe("Desempleo mensual");
     expect(metric.hint).toContain(LAUS_LATEST_LABEL);
@@ -65,7 +65,7 @@ describe("desempleo mensual en el sitio", () => {
     expect(monthLabel("2026-08")).toBe("agosto de 2026");
   });
 
-  it("compara con el mes anterior y con el mismo mes del año anterior", () => {
+  it("compares with the previous month and with the same month a year earlier", () => {
     const ponce = byName("Ponce");
     const cmp = comparisons(ponce.id, "rate")!;
     expect(cmp.latest.key).toBe(laus.latest);
@@ -77,7 +77,7 @@ describe("desempleo mensual en el sitio", () => {
     expect(comparisons(null, "rate")!.latest.value).toBe(laus.puertoRico.rate[latestIndex]);
   });
 
-  it("la procedencia nombra a BLS y LAUS, con fecha de descarga, enlace y metodología", () => {
+  it("provenance names BLS and LAUS, with download date, link and methodology", () => {
     const record = publicSourceForMetric(ID)!;
     expect(record.datasetId).toBe("bls-laus-municipios");
     expect(record.sourceAgency).toMatch(/^U\.S\. Bureau of Labor Statistics/);
@@ -92,7 +92,7 @@ describe("desempleo mensual en el sitio", () => {
     );
   });
 
-  it("el sitio nunca llama a BLS: solo lee el archivo generado", () => {
+  it("the site never calls BLS: it only reads the generated file", () => {
     const files: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {

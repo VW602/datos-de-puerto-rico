@@ -28,8 +28,8 @@ const places = toPublicPlaces(applyLayers(municipios));
 const byName = (name: string) => places.find((p) => p.name === name)!;
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
-describe("recuperación y desastres en el sitio", () => {
-  it("cuatro medidas públicas en su propio grupo, ninguna mezcla programas", () => {
+describe("recovery and disasters on the site", () => {
+  it("four public measures in their own group, none mixing programs", () => {
     for (const id of FEMA_METRIC_IDS) {
       expect(isPublicMetric(id), id).toBe(true);
       expect(metricGroup(id)).toBe("Recuperación y desastres");
@@ -40,7 +40,7 @@ describe("recuperación y desastres en el sitio", () => {
     expect(prMetricById("femaIhpApproved").hint).toMatch(/Aprobado no quiere decir pagado/);
   });
 
-  it("el mapa pinta solo lo atribuible: el valor de cada municipio es su suma de FEMA, sin «Statewide»", () => {
+  it("the map paints only the attributable amount: each municipio's value is its FEMA sum, without 'Statewide'", () => {
     for (const place of places) {
       const v = femaPlaceValues(place.id);
       for (const id of FEMA_METRIC_IDS) expect(place.values[id], `${place.name} ${id}`).toBe(v[id]);
@@ -50,13 +50,13 @@ describe("recuperación y desastres en el sitio", () => {
     expect(sj.values.femaPaObligated!).toBeLessThan(island.PUERTO_RICO_STATEWIDE!);
   });
 
-  it("San Juan, Ponce, Bayamón, Mayagüez, Vieques y Culebra tienen su Asistencia Pública", () => {
+  it("San Juan, Ponce, Bayamón, Mayagüez, Vieques and Culebra have their Public Assistance", () => {
     for (const name of ["San Juan", "Ponce", "Bayamón", "Mayagüez", "Vieques", "Culebra"]) {
       expect(typeof byName(name).values.femaPaObligated, name).toBe("number");
     }
   });
 
-  it("filtrar por desastre cambia las cifras y la suma de los desastres da el total", () => {
+  it("filtering by disaster changes the figures, and the sum of the disasters gives the total", () => {
     const id = byName("Utuado").id;
     const total = femaValue(id, "paObligated", ALL)!;
     const parts = FEMA_FILTER.filter((k) => k !== ALL).reduce(
@@ -72,7 +72,7 @@ describe("recuperación y desastres en el sitio", () => {
     expect([...dates].sort().reverse()).toEqual(dates);
   });
 
-  it("el ranking va de mayor a menor y deja fuera lo que falta", () => {
+  it("the ranking goes from highest to lowest and leaves out missing values", () => {
     for (const id of FEMA_METRIC_IDS) {
       const ranking = rankByMetric(places, id, prMetricById(id).scale);
       for (let i = 1; i < ranking.ranked.length; i++)
@@ -83,14 +83,14 @@ describe("recuperación y desastres en el sitio", () => {
     }
   });
 
-  it("un neto negativo de FEMA no es $0 ni «sin dato» en el mapa", () => {
+  it("a FEMA net negative is not $0 or 'no data' on the map", () => {
     expect(colorForValue(-5_000, 1000, 1e9, "log", prMetricById("femaPaObligated").signed)).toBe(
       NEGATIVE_FILL,
     );
     expect(colorForValue(null, 1000, 1e9, "log", true)).toBe(NO_DATA_FILL);
   });
 
-  it("los proyectos se cargan aparte, por desastre, y respetan «Statewide»", async () => {
+  it("projects load separately, by disaster, and respect 'Statewide'", async () => {
     const rows = await loadProjects("4339");
     expect(rows.length).toBeGreaterThan(10000);
     for (const r of rows) {
@@ -106,7 +106,7 @@ describe("recuperación y desastres en el sitio", () => {
     expect(await loadProjects(ALL)).toEqual([]);
   });
 
-  it("la procedencia nombra a FEMA y OpenFEMA, con versión, enlace y aviso", () => {
+  it("provenance names FEMA and OpenFEMA, with version, link and notice", () => {
     for (const id of FEMA_METRIC_IDS) {
       const record = publicSourceForMetric(id)!;
       expect(record.datasetId, id).toMatch(/^openfema-/);
@@ -121,7 +121,7 @@ describe("recuperación y desastres en el sitio", () => {
     );
   });
 
-  it("el sitio nunca llama a OpenFEMA: solo lee archivos generados", () => {
+  it("the site never calls OpenFEMA: it only reads generated files", () => {
     const files: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
@@ -135,7 +135,7 @@ describe("recuperación y desastres en el sitio", () => {
       expect(readFileSync(file, "utf8"), file).not.toMatch(/fema\.gov\/api|api\/open/);
   });
 
-  it("FEMA y USAspending nunca se suman: sus módulos no se importan entre sí", () => {
+  it("FEMA and USAspending are never added: their modules do not import each other", () => {
     for (const file of ["src/data/pr/fema.ts", "src/components/explorer/FemaDetail.tsx"]) {
       expect(read(file), file).not.toMatch(/from "(\.\/funds|@\/data\/pr\/funds|\.\/FundsDetail)"/);
     }
@@ -160,7 +160,7 @@ describe("recuperación y desastres en el sitio", () => {
     expect(FEMA_MESSAGES.en.island.notAdded).toMatch(/does not add them together/);
   });
 
-  it("Asistencia Pública se describe por el municipio del solicitante, nunca como dinero del lugar", () => {
+  it("Public Assistance is described by the applicant's municipio, never as money of the location", () => {
     for (const id of ["femaPaObligated", "femaPaProjects"] as const) {
       const m = prMetricById(id);
       expect(m.label, id).toMatch(/municipio del solicitante/);
@@ -184,7 +184,7 @@ describe("recuperación y desastres en el sitio", () => {
     expect(read("src/components/explorer/SourcePanel.tsx")).toMatch(/t\.places\.publicAssistance/);
   });
 
-  it("las etiquetas de hogares dicen lo que dice FEMA: un registro válido no es una aprobación", () => {
+  it("household labels say what FEMA says: a valid registration is not an approval", () => {
     const detail = read("src/components/explorer/FemaDetail.tsx");
     // Each label sits next to the FEMA field it describes, in both languages.
     expect(detail).toMatch(/label=\{t\.ihpValid\}\s+note=\{t\.ihpValidNote\}/);
@@ -210,7 +210,7 @@ describe("recuperación y desastres en el sitio", () => {
     expect(prMetricById("femaIhpApproved", "en").hint).toMatch(/Approved does not mean paid/);
   });
 
-  it("CDBG-DR no aparece como dinero de FEMA", () => {
+  it("CDBG-DR does not appear as FEMA money", () => {
     expect(read("src/components/explorer/FemaDetail.tsx")).not.toMatch(/CDBG/);
     expect(read("data/generated/fema-pr.json")).not.toMatch(/14\.228|CDBG/);
   });

@@ -23,27 +23,27 @@ const parts = (f: { geometry: RawFeature["geometry"] }) => polygonsOf(f as RawFe
 const MONA: [number, number] = [-67.89, 18.08];
 const DESECHEO: [number, number] = [-67.483, 18.383];
 
-describe("78 municipios en la geometría generada", () => {
-  it("hay exactamente 78, con GEOID y nombre únicos", () => {
+describe("78 municipios in the generated geometry", () => {
+  it("there are exactly 78, with unique GEOID and name", () => {
     expect(out).toHaveLength(78);
     expect(new Set(out.map((f) => f.properties.id)).size).toBe(78);
     expect(new Set(out.map((f) => f.properties.name)).size).toBe(78);
   });
 
-  it("cada municipio del Censo tiene geometría, con el mismo nombre", () => {
+  it("every Census municipio has geometry, with the same name", () => {
     const byId = new Map(out.map((f) => [f.properties.id, f.properties.name]));
     for (const [id, { name }] of Object.entries(census.municipios)) expect(byId.get(id), id).toBe(name);
   });
 
-  it("cada geometría corresponde a un municipio del Censo", () => {
+  it("every geometry corresponds to a Census municipio", () => {
     for (const f of out) expect(census.municipios[f.properties.id]?.name, f.properties.id).toBe(f.properties.name);
   });
 });
 
-describe("geometría válida", () => {
+describe("valid geometry", () => {
   const all = out.flatMap((f) => parts(f).map((polygon) => ({ name: f.properties.name, polygon })));
 
-  it("no hay geometrías ni anillos vacíos o colapsados", () => {
+  it("there are no empty or collapsed geometries or rings", () => {
     for (const f of out) expect(parts(f).length, f.properties.name).toBeGreaterThan(0);
     for (const { name, polygon } of all) {
       for (const ring of polygon) {
@@ -54,7 +54,7 @@ describe("geometría válida", () => {
     }
   });
 
-  it("todas las coordenadas son finitas y están dentro de Puerto Rico", () => {
+  it("all coordinates are finite and inside Puerto Rico", () => {
     const { minLon, minLat, maxLon, maxLat } = PR.bbox;
     for (const { name, polygon } of all) {
       for (const [x, y] of polygon.flat()) {
@@ -64,11 +64,11 @@ describe("geometría válida", () => {
     }
   });
 
-  it("los anillos exteriores van en sentido horario, como los espera d3-geo", () => {
+  it("outer rings go clockwise, as d3-geo expects", () => {
     for (const { name, polygon } of all) expect(signedArea2(polygon[0]), name).toBeLessThan(0);
   });
 
-  it("las coordenadas tienen como mucho 5 decimales", () => {
+  it("coordinates have at most 5 decimals", () => {
     for (const { polygon } of all.slice(0, 10)) {
       for (const [x, y] of polygon.flat()) {
         expect(Math.round(x * 1e5) / 1e5).toBe(x);
@@ -78,14 +78,14 @@ describe("geometría válida", () => {
   });
 });
 
-describe("islas y polígonos de varias partes", () => {
-  it("cada municipio conserva el mismo número de partes que en TIGER/Line", () => {
+describe("islands and multi-part polygons", () => {
+  it("each municipio keeps the same number of parts as in TIGER/Line", () => {
     const rawParts = new Map(raw.map((f) => [f.properties.GEOID, parts(f).length]));
     for (const f of out) expect(parts(f).length, f.properties.name).toBe(rawParts.get(f.properties.id));
     expect(out.filter((f) => parts(f).length > 1).map((f) => f.properties.name)).toEqual(["Mayagüez"]);
   });
 
-  it("Mayagüez incluye Mona y Desecheo, y ningún otro municipio las tiene", () => {
+  it("Mayagüez includes Mona and Desecheo, and no other municipio has them", () => {
     for (const [label, features] of [
       ["TIGER/Line", raw.map((f) => ({ name: f.properties.NAME, polygons: parts(f) }))],
       ["generada", out.map((f) => ({ name: f.properties.name, polygons: parts(f) }))],
@@ -99,7 +99,7 @@ describe("islas y polígonos de varias partes", () => {
     }
   });
 
-  it("Culebra y Vieques siguen siendo un polígono cada una", () => {
+  it("Culebra and Vieques are still one polygon each", () => {
     for (const name of ["Culebra", "Vieques"]) {
       const f = out.find((item) => item.properties.name === name)!;
       expect(f.geometry.type, name).toBe("Polygon");
@@ -107,16 +107,16 @@ describe("islas y polígonos de varias partes", () => {
   });
 });
 
-describe("calidad de la simplificación", () => {
+describe("simplification quality", () => {
   const { report } = buildGeometry(ROOT);
 
-  it("no crea cruces y ningún municipio cambia más de 1% de área", () => {
+  it("creates no crossings and no municipio changes more than 1% of its area", () => {
     expect(report.crossings).toBe(0);
     expect(report.maxAreaChange).toBeLessThan(0.01);
     expect(report.outputVertices).toBeLessThan(report.rawVertices);
   });
 
-  it("cada segmento es costa (1 municipio) o borde compartido (2): sin huecos ni encimas", () => {
+  it("every segment is coast (1 municipio) or a shared border (2): no gaps or overlaps", () => {
     const owners = new Map<string, Set<string>>();
     for (const f of out) {
       for (const polygon of parts(f)) {
@@ -136,7 +136,7 @@ describe("calidad de la simplificación", () => {
     expect(counts.filter((c) => c === 2).length).toBeGreaterThan(1000);
   });
 
-  it("un borde compartido simplificado es idéntico en los dos vecinos", () => {
+  it("a simplified shared border is identical in both neighbors", () => {
     // Two squares sharing the edge x = 1, with a wiggly shared border.
     const left: Ring = [[0, 0], [0, 2], [1, 2], [1.001, 1.5], [1, 1], [0.999, 0.5], [1, 0], [0, 0]];
     const right: Ring = [[1, 0], [0.999, 0.5], [1, 1], [1.001, 1.5], [1, 2], [2, 2], [2, 0], [1, 0]];
@@ -147,7 +147,7 @@ describe("calidad de la simplificación", () => {
     expect(edge(features[0][0][0])).toEqual(["1,0", "1,2"]);
   });
 
-  it("Douglas–Peucker conserva los extremos y da siempre el mismo resultado", () => {
+  it("Douglas–Peucker keeps the endpoints and always gives the same result", () => {
     const line: [number, number][] = Array.from({ length: 50 }, (_, i) => [i, Math.sin(i) * 0.001]);
     const once = douglasPeucker(line, 0.01);
     expect(once[0]).toEqual(line[0]);
@@ -156,8 +156,8 @@ describe("calidad de la simplificación", () => {
   });
 });
 
-describe("procedencia oficial", () => {
-  it("el manifiesto describe la fuente oficial de TIGER/Line 2024", () => {
+describe("official provenance", () => {
+  it("the manifest describes the official TIGER/Line 2024 source", () => {
     expect(manifest.source.vintage).toBe(2024);
     expect(manifest.source.url).toBe(TIGER.url);
     expect(manifest.source.url).toMatch(/^https:\/\/www2\.census\.gov\/geo\/tiger\/TIGER2024\//);
@@ -171,7 +171,7 @@ describe("procedencia oficial", () => {
     expect(manifest.source.attribution).toBe(GEO_ATTRIBUTION);
   });
 
-  it("los SHA-256 tienen formato válido y el del extracto coincide con el archivo", () => {
+  it("the SHA-256 values have a valid format and the extract's matches the file", () => {
     expect(manifest.source.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(manifest.extract.sha256).toMatch(/^[0-9a-f]{64}$/);
     for (const member of Object.values(manifest.source.members)) expect(member.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -179,7 +179,7 @@ describe("procedencia oficial", () => {
     expect(generated.source).toContain(manifest.source.sha256);
   });
 
-  it("el extracto trae solo Puerto Rico, con los atributos oficiales", () => {
+  it("the extract has only Puerto Rico, with the official attributes", () => {
     expect(raw).toHaveLength(78);
     for (const f of raw) {
       expect(f.properties.STATEFP).toBe("72");
@@ -190,14 +190,14 @@ describe("procedencia oficial", () => {
     expect(vertices).toBe(manifest.extract.vertices);
   });
 
-  it("el archivo generado lleva la atribución del Censo y avisa que no se edita a mano", () => {
+  it("the generated file carries the Census attribution and says not to edit it by hand", () => {
     expect(JSON.parse(read(OUTPUT)).generated).toMatch(/NO EDITAR A MANO/);
     expect(generated.attribution).toMatch(/TIGER\/Line®/);
     expect(generated.attribution).toMatch(/no respalda ni certifica/);
     expect(generated.attribution).toMatch(/fines estadísticos/);
   });
 
-  it("la lectura del .dbf no desalinea los registros borrados", () => {
+  it("reading the .dbf does not misalign deleted records", () => {
     // Minimal dBASE III: 1 field (NAME, 5 chars), 2 records, the first one deleted.
     const header = Buffer.alloc(32 + 32 + 1);
     header.writeUInt32LE(2, 4);
@@ -214,21 +214,21 @@ describe("procedencia oficial", () => {
   });
 });
 
-describe("reproducible y sin red", () => {
-  it("generar dos veces da exactamente los mismos bytes, iguales al archivo del repositorio", () => {
+describe("reproducible and offline", () => {
+  it("generating twice gives exactly the same bytes, equal to the repository file", () => {
     const a = buildGeometry(ROOT).content;
     const b = buildGeometry(ROOT).content;
     expect(a).toBe(b);
     expect(read(OUTPUT)).toBe(a);
   });
 
-  it("la generación no usa la red", () => {
+  it("generation does not use the network", () => {
     for (const file of ["pipeline.ts", "topology.ts", "shapefile.ts", "generate.ts", "source.ts"]) {
       expect(read(`scripts/geo/${file}`), file).not.toMatch(/\bfetch\(|node:https?|node:net/);
     }
   });
 
-  describe("data:check falla si algo no cuadra", () => {
+  describe("data:check fails if something does not match", () => {
     const temp = mkdtempSync(join(tmpdir(), "geo-check-"));
     const copy = () => {
       const dir = mkdtempSync(join(temp, "root-"));
@@ -246,18 +246,18 @@ describe("reproducible y sin red", () => {
     };
     afterAll(() => rmSync(temp, { recursive: true, force: true }));
 
-    it("pasa con los archivos tal cual", () => {
+    it("passes with the files as they are", () => {
       expect(check(copy())).toBe(0);
     });
 
-    it("falla si la geometría generada está desactualizada o editada a mano", () => {
+    it("fails if the generated geometry is out of date or edited by hand", () => {
       const dir = copy();
       const path = join(dir, OUTPUT);
       writeFileSync(path, readFileSync(path, "utf8").replace(/-66\.\d{5}/, "-66.00000"));
       expect(check(dir)).not.toBe(0);
     });
 
-    it("falla si el extracto crudo no coincide con su SHA-256", () => {
+    it("fails if the raw extract does not match its SHA-256", () => {
       const dir = copy();
       const path = join(dir, RAW_EXTRACT);
       writeFileSync(path, readFileSync(path, "utf8").replace("Ciales", "Cialez"));
@@ -266,12 +266,12 @@ describe("reproducible y sin red", () => {
   });
 });
 
-describe("el sitio usa la geometría generada", () => {
-  it("el mapa importa la geometría generada", () => {
+describe("the site uses the generated geometry", () => {
+  it("the map imports the generated geometry", () => {
     expect(read("src/data/pr/geo.ts")).toMatch(/data\/generated\/municipios\.geometry\.json/);
   });
 
-  it("los parámetros documentados son los que usa el generador", () => {
+  it("the documented parameters are the ones the generator uses", () => {
     expect(SIMPLIFY.toleranceDegrees).toBe(0.0001);
     expect(SIMPLIFY.precision).toBe(5);
     expect(JSON.parse(read(OUTPUT)).transform).toMatchObject({ toleranceDegrees: 0.0001, precision: 5 });

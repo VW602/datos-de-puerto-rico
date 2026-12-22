@@ -70,7 +70,7 @@ export function simplifyTopology(features: Ring[][][], tolerance: number): { fea
       polygon.forEach((ring, r) => {
         const id = `${f}:${p}:${r}`;
         const points = ring.slice(0, -1) as Point[];
-        if (key(ring[0]) !== key(ring[ring.length - 1])) throw new Error(`Anillo sin cerrar: ${id}`);
+        if (key(ring[0]) !== key(ring[ring.length - 1])) throw new Error(`Unclosed ring: ${id}`);
         rings.push({ id, points });
         for (const point of points) {
           const k = key(point);
@@ -152,7 +152,7 @@ export function simplifyTopology(features: Ring[][][], tolerance: number): { fea
     const shared = interior.length > 0 && owners.get(interior[0])!.size === 2;
     if (shared) {
       sharedArcs += 1;
-      if (count !== 2) throw new Error(`Borde compartido usado ${count} veces (debería ser 2): topología inconsistente`);
+      if (count !== 2) throw new Error(`Shared border used ${count} times (should be 2): inconsistent topology`);
     }
   }
 

@@ -149,7 +149,7 @@ export type MetaStation = { id: string; name: string; latitude: number | null; l
 /** Puerto Rico stations in the metadata list (state PR), plus the known five. */
 export function prStations(metadataText: string): MetaStation[] {
   const meta = parse(metadataText);
-  if (!meta || !Array.isArray(meta.stations)) throw new Error("coast: la lista de estaciones no tiene stations");
+  if (!meta || !Array.isArray(meta.stations)) throw new Error("coast: the station list has no stations");
   const out = new Map<string, MetaStation>();
   for (const s of meta.stations as Record<string, unknown>[]) {
     if (s.state !== "PR" || typeof s.id !== "string") continue;

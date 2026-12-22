@@ -1,20 +1,20 @@
-# Arquitectura
+# Architecture
 
-Cómo está hecho el sitio, cómo se despliega y hacia dónde puede crecer sin
-reescribirlo.
+How the site is built, how it is deployed and where it can grow without being
+rewritten.
 
-## Hoy
+## Today
 
 ```
-Navegador ──► TanStack Start (React, SSR)
-               │
-               ├─ src/data/pr/municipios.json     muertes de tránsito (FARS)
-               ├─ src/data/pr/layers.ts           cifras de toda la isla (BRFSS)
-               └─ data/generated/*.json           medidas del Censo, límites del mapa,
-                                                  desempleo mensual de BLS y registro
-                                                  público (generados)
+Browser ──► TanStack Start (React, SSR)
+             │
+             ├─ src/data/pr/municipios.json     traffic deaths (FARS)
+             ├─ src/data/pr/layers.ts           island-wide figures (BRFSS)
+             └─ data/generated/*.json           Census measures, map boundaries,
+                                                BLS monthly unemployment and public
+                                                registry (generated)
 
-Antes de publicar, fuera del sitio:
+Before publishing, outside the site:
    www2.census.gov ─► scripts/census ─► data/raw/census → data/normalized → data/generated
    www2.census.gov ─► scripts/geo    ─► data/raw/geo → data/generated/municipios.geometry.json
    api.bls.gov     ─► scripts/bls    ─► data/raw/bls/laus → data/generated/bls-laus.json
@@ -22,180 +22,183 @@ Antes de publicar, fuera del sitio:
                                        → data/current/nws.json, usgs-earthquakes.json
    api.waterdata.usgs.gov (OGC API V1) ─► scripts/water ─► .cache/live/raw (local)
                                        → data/current/usgs-water.json, usgs-water-series.json
-   www.fema.gov/api/open ─► scripts/fema ─► .cache (reanudable; respuestas exactas, locales) → data/source/fema (extracto público)
-                                       → data/generated/fema-pr.json + fema-projects/<desastre>.json
-   api.usaspending.gov ─► scripts/usaspending ─► .cache (reanudable) → data/raw/usaspending
+   www.fema.gov/api/open ─► scripts/fema ─► .cache (resumable; exact responses, local) → data/source/fema (public extract)
+                                       → data/generated/fema-pr.json + fema-projects/<disaster>.json
+   api.usaspending.gov ─► scripts/usaspending ─► .cache (resumable) → data/raw/usaspending
                                               → data/generated/usaspending-pr.json
    data/registry   ─► scripts/registry ─► data/generated/sources.public.json
 ```
 
-- **Una sola ruta** (`/`). El componente principal es
+- **One route** (`/`). The main component is
   `src/components/explorer/PuertoRicoApp.tsx`.
-- **Reglas de datos** en `src/data/pr/`, separadas de los componentes y con pruebas:
-  - `ranking.ts`: ordena de mayor a menor y deja fuera lo que falta.
-  - `missing.ts`: por qué falta un dato y cómo decirlo, nunca como 0.
-  - `sources.ts`: une cada medida con su entrada del registro **público**
-    (`data/generated/sources.public.json`). El registro completo
-    (`sources.internal.ts`) es solo para pruebas y herramientas.
-  - `laus.ts`: lee `data/generated/bls-laus.json` (desempleo mensual de BLS): el
-    último mes, el anterior, el mismo mes del año anterior y la línea de 24 meses.
-    El sitio nunca llama a la API de BLS; una prueba lo comprueba.
-  - `funds.ts`: lee `data/generated/usaspending-pr.json` (fondos federales). El mapa
-    solo usa lo atribuible a un municipio; lo incierto, lo de todo Puerto Rico y lo
-    que no tiene municipio se muestran aparte y suman el total.
-  - `fema.ts`: lee `data/generated/fema-pr.json` (recuperación por programa y
-    desastre). Los proyectos de cada desastre son archivos aparte que Vite separa en
-    su propio pedazo y solo se cargan al abrir la tabla. No importa `funds.ts`: FEMA y
-    USAspending nunca se suman (hay una prueba).
-  - `current.ts` y `currentModel.ts`: «Ahora en Puerto Rico». Leen las copias de
-    `data/current/`; la frescura (al día, algo atrasada, desactualizada, sin datos)
-    se calcula en el navegador con la hora de la copia. «Ninguna alerta» solo se dice
-    con una copia al día o algo atrasada. Las horas se muestran en hora de Puerto Rico.
-  - `water.ts` y `waterModel.ts`: «Agua ahora». Cargan las copias de agua solo cuando
-    hacen falta (Vite las separa en su propio pedazo). Dos frescuras distintas: la de
-    la copia (la misma de arriba) y la de cada medición (serie), por la hora de su
-    propia observación. Estaciones (sitios) y mediciones (series) se cuentan por
-    separado: una estación puede tener varias. Sin categorías de riesgo ni
-    porcentajes de llenado.
-  - `places.ts`: arma cada municipio con las medidas del Censo generadas (con su
-    margen de error) y los datos de FARS.
-  - `public.ts`: la frontera de publicación. Las medidas, los grupos, la medida
-    inicial y los datos que ve la gente salen de aquí, según el registro. Una medida
-    sin fuente publicable en el registro queda fuera.
-- **El mapa:**
-  - `src/data/pr/geo.ts` proyecta una sola vez la geometría TIGER/Line a un
-    espacio fijo. Acercar y mover solo cambian el `viewBox`; ninguna coordenada
-    cambia. También resuelve los toques: si un toque cae cerca de varios
-    municipios, devuelve los candidatos en orden fijo para que la persona escoja.
-  - `src/components/explorer/AtlasMap.tsx` dibuja el mapa en tres usos: la
-    franja de escritorio, la vista de toda la isla y el mapa ampliado del
-    teléfono (enlazados por el recuadro de la vista).
-  - Colores y letras: los tokens están en `src/styles.css`; la escala Arena →
-    Añil y la trama de «sin dato» están en `src/data/scale.ts`. Una prueba
-    impide que «sin dato» se vuelva un gris plano.
-- **El registro público falla cerrado.** `scripts/registry/public.ts` se niega a
-  generar el registro si alguna fuente no está lista: procedencia verificada,
-  `publicStatus` `PUBLIC_READY` y derechos de redistribución escritos.
-- **Sin base de datos, sin cuentas, sin cookies propias.**
+- **Data rules** in `src/data/pr/`, separate from the components and with tests:
+  - `ranking.ts`: sorts from highest to lowest and leaves out missing values.
+  - `missing.ts`: why a value is missing and how to say it, never as 0.
+  - `sources.ts`: joins each measure with its entry in the **public** registry
+    (`data/generated/sources.public.json`). The full registry
+    (`sources.internal.ts`) is only for tests and tooling.
+  - `laus.ts`: reads `data/generated/bls-laus.json` (BLS monthly unemployment):
+    the latest month, the previous one, the same month a year earlier and the
+    24-month line. The site never calls the BLS API; a test checks this.
+  - `funds.ts`: reads `data/generated/usaspending-pr.json` (federal funds). The
+    map only uses what is attributable to a municipality; uncertain amounts, those
+    for all of Puerto Rico and those with no municipality are shown separately and
+    add up to the total.
+  - `fema.ts`: reads `data/generated/fema-pr.json` (recovery by program and
+    disaster). Each disaster's projects are separate files that Vite splits into
+    their own chunk and that load only when the table is opened. It does not import
+    `funds.ts`: FEMA and USAspending are never added together (there is a test).
+  - `current.ts` and `currentModel.ts`: "Ahora en Puerto Rico" ("Now in Puerto
+    Rico"). They read the copies in `data/current/`; freshness (up to date, aging,
+    stale, no data) is calculated in the browser from the copy's time. "No alerts"
+    is only said with an up-to-date or aging copy. Times are shown in Puerto Rico
+    time.
+  - `water.ts` and `waterModel.ts`: "Agua ahora" ("Water now"). They load the
+    water copies only when needed (Vite splits them into their own chunk). Two
+    different freshness values: the copy's (the same as above) and each reading's
+    (series), by the time of its own observation. Stations (sites) and readings
+    (series) are counted separately: one station can have several. No risk
+    categories or fill percentages.
+  - `places.ts`: builds each municipality from the generated Census measures (with
+    their margin of error) and the FARS data.
+  - `public.ts`: the publication boundary. The measures, groups, initial measure
+    and data people see come from here, according to the registry. A measure
+    without a publishable source in the registry is left out.
+- **The map:**
+  - `src/data/pr/geo.ts` projects the TIGER/Line geometry once into a fixed
+    space. Zooming and panning only change the `viewBox`; no coordinate changes.
+    It also resolves taps: if a tap lands near several municipalities, it returns
+    the candidates in a fixed order so the person can choose.
+  - `src/components/explorer/AtlasMap.tsx` draws the map in three uses: the
+    desktop strip, the whole-island view and the zoomed-in phone map (linked by the
+    view rectangle).
+  - Colors and type: the tokens are in `src/styles.css`; the Arena → Añil scale
+    and the "sin dato" ("no data") pattern are in `src/data/scale.ts`. A test
+    prevents "sin dato" from becoming a flat gray.
+- **The public registry fails closed.** `scripts/registry/public.ts` refuses to
+  generate the registry if any source is not ready: verified provenance,
+  `publicStatus` `PUBLIC_READY` and written redistribution rights.
+- **No database, no accounts, no cookies of its own.**
 
-## Idiomas
+## Languages
 
-El sitio está en español en `/` (por omisión) y en inglés en `/en/`. La dirección
-decide el idioma; no hay cookie, ni almacenamiento, ni detección por navegador o
-lugar. Los dos idiomas usan los mismos datos y las mismas rutas `/live/*`: solo
-cambia el texto.
+The site is in Spanish at `/` (default) and in English at `/en/`. The address
+decides the language; there is no cookie, no storage, and no detection by browser or
+location. Both languages use the same data and the same `/live/*` routes: only the
+text changes.
 
-- Todo el texto de la interfaz está en `src/i18n/messages/`, un archivo por tema, con
-  el español y el inglés lado a lado. TypeScript exige las mismas claves en los dos.
-- El inglés del registro de fuentes está en `src/i18n/messages/registry.ts`, con una
-  huella del español que traduce: si el registro cambia, una prueba falla hasta que se
-  revise el inglés.
-- El selector ES | EN lleva la vista (medida, municipio, desastre y pestaña) a la otra
-  dirección en la consulta; la página la toma una vez y vuelve a la dirección limpia.
-- Para añadir texto: escribirlo en el catálogo del tema, en los dos idiomas, y usarlo
-  desde el componente. `src/i18n/i18n.test.tsx` falla si queda español en la página
-  en inglés o si una cadena en inglés es copia de la española.
+- All interface text is in `src/i18n/messages/`, one file per topic, with Spanish
+  and English side by side. TypeScript requires the same keys in both.
+- The English text of the source registry is in `src/i18n/messages/registry.ts`,
+  with a fingerprint of the Spanish it translates: if the registry changes, a test
+  fails until the English is reviewed.
+- The ES | EN switch carries the view (measure, municipality, disaster and tab) to
+  the other address in the query; the page reads it once and returns to the clean
+  address.
+- To add text: write it in the topic's catalog, in both languages, and use it from
+  the component. `src/i18n/i18n.test.tsx` fails if Spanish is left on the English
+  page or if an English string is a copy of the Spanish one.
 
-## Despliegue
+## Deployment
 
-El sitio no consulta ningún servicio al abrir la página: todo sale de archivos del
-repositorio. No tiene funciones de servidor propias. Nitro compila el servidor que
-genera las páginas (SSR) para la plataforma que se escoja con `NITRO_PRESET`.
+The site queries no service when the page opens: everything comes from files in the
+repository. It has no server functions of its own. Nitro builds the server that
+renders the pages (SSR) for the platform chosen with `NITRO_PRESET`.
 
-| Plataforma | Estado | Cómo |
+| Platform | Status | How |
 | --- | --- | --- |
-| Node propio (VPS, Docker, Render, Fly) | Predeterminado | `npm run build` y `node .output/server/index.mjs` |
-| Vercel | Compila con `NITRO_PRESET=vercel`; sin probar | Función serverless + archivos estáticos |
-| Netlify | Compila con `NITRO_PRESET=netlify`; sin probar | Netlify Functions |
-| Cloudflare Workers (plataforma prevista) | `npm run build:cloudflare` compila; probado en local con workerd (miniflare), sin desplegar. `npm run check:cloudflare` revisa la salida | Worker + archivos estáticos |
-| GitHub Pages (solo estático) | Falta configurar | El sitio podría ser 100% estático con el prerender de TanStack Start |
+| Own Node (VPS, Docker, Render, Fly) | Default | `npm run build` and `node .output/server/index.mjs` |
+| Vercel | Builds with `NITRO_PRESET=vercel`; untested | Serverless function + static files |
+| Netlify | Builds with `NITRO_PRESET=netlify`; untested | Netlify Functions |
+| Cloudflare Workers (intended platform) | `npm run build:cloudflare` builds; tested locally with workerd (miniflare), not deployed. `npm run check:cloudflare` checks the output | Worker + static files |
+| GitHub Pages (static only) | Not configured yet | The site could be 100% static with TanStack Start prerendering |
 
-Encabezados de seguridad en todas las respuestas (`src/lib/security-headers.ts`):
+Security headers on every response (`src/lib/security-headers.ts`):
 `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
-`Permissions-Policy: camera=(), microphone=(), geolocation=()` y
-`Content-Security-Policy: frame-ancestors 'none'`. Las páginas los reciben de un
-*hook* de Nitro (`src/server/security-headers.ts`), también las de error y la 404; los
-archivos estáticos, de una regla de ruta que en Cloudflare se convierte en `_headers`.
-Sin HSTS hasta que el dominio tenga HTTPS real, y sin CSP de scripts por ahora (la
-hidratación usa scripts en línea).
+`Permissions-Policy: camera=(), microphone=(), geolocation=()` and
+`Content-Security-Policy: frame-ancestors 'none'`. Pages get them from a Nitro
+*hook* (`src/server/security-headers.ts`), including error pages and the 404;
+static files get them from a route rule that on Cloudflare becomes `_headers`.
+No HSTS until the domain has real HTTPS, and no script CSP for now (hydration uses
+inline scripts).
 
-### Dominio
+### Domain
 
-- **Previsto (INTENDED):** `datos.tn242.com`. Es la dirección que usan el enlace
-  canónico, `og:url` y el `User-Agent` de los programas de actualización.
-- **Publicado (LIVE):** ninguno todavía. El sitio no está desplegado y el DNS no está
-  configurado.
+- **Intended:** `datos.tn242.com`. This is the address used by the canonical link,
+  `og:url` and the update scripts' `User-Agent`.
+- **Published (LIVE):** none yet. The site is not deployed and DNS is not
+  configured.
 
-Pasos pendientes:
+Pending steps:
 
-1. Probar un despliegue de vista previa en Cloudflare con la salida de
+1. Try a preview deployment on Cloudflare with the output of
    `npm run build:cloudflare`.
-2. En el proveedor de DNS del dominio, crear un registro `CNAME` para `datos` que
-   apunte al destino que indique la plataforma.
-3. Añadir `datos.tn242.com` como dominio propio en la plataforma y esperar el
-   certificado HTTPS.
-4. Crear la imagen para compartir (`og:image`, todavía no existe) y comprobar que
-   los enlaces del sitio funcionan con el dominio final.
+2. At the domain's DNS provider, create a `CNAME` record for `datos` pointing to
+   the target the platform indicates.
+3. Add `datos.tn242.com` as a custom domain on the platform and wait for the HTTPS
+   certificate.
+4. Create the share image (`og:image`, which does not exist yet) and check that the
+   site's links work with the final domain.
 
-## Hacia dónde crecer: datos
+## Where it can grow: data
 
-El Censo y los límites del mapa ya siguen esta ruta. Cada fuente nueva debería
-pasar por la misma:
+The Census and the map boundaries already follow this path. Each new source should
+go through the same one:
 
 ```
-Fuente oficial
-   ↓  conector          un script por fuente (descarga, sin transformar)
-Copia cruda             data/raw/<fuente>/  + SHA-256 y fecha de descarga
-   ↓  validación        esquema, rango, 78 municipios, null ≠ 0
-   ↓  normalización     ids FIPS, nombres, unidades, periodo
-Modelo canónico         data/normalized/<tema>/
-   ↓  generación        lo que el sitio necesita
-Artefacto público       data/generated/
+Official source
+   ↓  connector         one script per source (download, no transformation)
+Raw copy                data/raw/<source>/  + SHA-256 and download date
+   ↓  validation        schema, range, 78 municipalities, null ≠ 0
+   ↓  normalization     FIPS ids, names, units, period
+Canonical model         data/normalized/<topic>/
+   ↓  generation        what the site needs
+Public artifact         data/generated/
    ↓
-Sitio web
+Website
 ```
 
-Principios:
+Principles:
 
-- **Los conectores corren antes de publicar**, no cuando alguien abre la página.
-- **La copia cruda se guarda** con su fecha y su SHA-256, si los términos de la
-  fuente lo permiten, para poder demostrar de dónde salió cada número.
-- **Una validación que falla no publica nada.**
-- **El registro de fuentes manda.** Ningún dataset entra sin su entrada en
-  `data/registry/sources.json` y sin términos de uso escritos.
+- **Connectors run before publishing**, not when someone opens the page.
+- **The raw copy is stored** with its date and SHA-256, if the source's terms allow
+  it, so it can be shown where each number came from.
+- **A failed validation publishes nothing.**
+- **The source registry decides.** No dataset goes in without its entry in
+  `data/registry/sources.json` and without written terms of use.
 
-### ¿Hace falta una base de datos?
+### Is a database needed?
 
-| Escala | Lo que basta |
+| Scale | What is enough |
 | --- | --- |
-| Hoy: 78 municipios, 25 medidas | JSON en el repositorio |
-| Decenas de temas, varios años por medida | JSON generado por tema y por municipio, cargado según la página |
-| Datos muy detallados (cientos de MB) | SQLite o DuckDB **en el paso de generación**; el sitio sigue sirviendo archivos generados |
-| Búsquedas libres que no se pueden pregenerar | Una base de datos administrada, solo entonces |
+| Today: 78 municipalities, 25 measures | JSON in the repository |
+| Dozens of topics, several years per measure | JSON generated per topic and per municipality, loaded per page |
+| Very detailed data (hundreds of MB) | SQLite or DuckDB **in the generation step**; the site keeps serving generated files |
+| Free-form searches that cannot be pregenerated | A managed database, only then |
 
-## Hacia dónde crecer: municipios y temas
+## Where it can grow: municipalities and topics
 
-El municipio debe ser la puerta de entrada, con direcciones como
-`/municipios/ponce`. Para llegar ahí hace falta:
+The municipality should be the entry point, with addresses like
+`/municipios/ponce`. To get there:
 
-- un `slug` estable por municipio (`mayaguez`, `las-marias`), guardado, no
-  calculado al vuelo;
-- separar la ficha del municipio (hoy `Detail` dentro de `PuertoRicoApp.tsx`) en su
-  propio componente;
-- que cada tema aporte su propia sección a la ficha.
+- a stable `slug` per municipality (`mayaguez`, `las-marias`), stored, not
+  computed on the fly;
+- splitting the municipality profile (today `Detail` inside `PuertoRicoApp.tsx`)
+  into its own component;
+- each topic adding its own section to the profile.
 
-Regla: **no se añade navegación para un tema que no existe.** Nada de páginas
-«Muy pronto». Un tema aparece cuando tiene datos verificados con términos claros.
+Rule: **no navigation is added for a topic that does not exist.** No "Coming soon"
+pages. A topic appears when it has verified data with clear terms.
 
-## ¿De dónde sale este dato?
+## Where does this figure come from?
 
-Cada medida apunta a una entrada del registro. La interfaz no lee el registro
-directamente; usa `provenanceForMetric(id)` (`src/data/pr/sources.ts`), que devuelve
-agencia, periodo, enlace original, fecha de descarga, metodología, datos que faltan,
-cita y si hay margen de error.
+Each measure points to a registry entry. The interface does not read the registry
+directly; it uses `provenanceForMetric(id)` (`src/data/pr/sources.ts`), which
+returns the agency, period, original link, download date, methodology, missing
+data, citation and whether there is a margin of error.
 
-## Neutralidad
+## Neutrality
 
-- Ordenar de mayor a menor es descriptivo. El sitio no dice cuál extremo es mejor.
-- Una prueba (`sources.test.ts`) revisa que ninguna medida use palabras que
-  califiquen.
+- Sorting from highest to lowest is descriptive. The site does not say which end is
+  better.
+- A test (`sources.test.ts`) checks that no measure uses words that grade.

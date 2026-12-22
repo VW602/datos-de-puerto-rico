@@ -47,7 +47,7 @@ const generated = (census as unknown as GeneratedCensus).municipios;
 export const municipios: Municipio[] = (raw as HandMaintained[]).map((place) => {
   const official = generated[place.id];
   if (!official || official.name !== place.name) {
-    throw new Error(`Datos del Censo no coinciden para ${place.id} ${place.name}`);
+    throw new Error(`Census data does not match for ${place.id} ${place.name}`);
   }
   const values = { ...place.values } as Record<PrMetricId, number | null>;
   const moe: Municipio["moe"] = {};

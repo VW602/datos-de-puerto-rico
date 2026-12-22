@@ -9,8 +9,8 @@ import { rankByMetric } from "./ranking";
 
 const places = toPublicPlaces(applyLayers(municipios));
 
-describe("null no es cero", () => {
-  it("un valor que falta queda null en el producto, nunca 0", () => {
+describe("null is not zero", () => {
+  it("a missing value stays null in the product, never 0", () => {
     const tampered = places.map((place) => ({
       ...place,
       values: { ...place.values, poverty: place.name === "Culebra" ? null : place.values.poverty },
@@ -19,12 +19,12 @@ describe("null no es cero", () => {
     expect(rankByMetric(tampered, "poverty", "linear").ranked).toHaveLength(77);
   });
 
-  it("un valor que falta no se pinta con el color del valor más bajo", () => {
+  it("a missing value is not painted with the color of the lowest value", () => {
     expect(colorForValue(null, 0, 100, "linear")).not.toBe(colorForValue(0, 0, 100, "linear"));
     expect(colorForValue(null, 1, 100, "log")).not.toBe(colorForValue(1, 1, 100, "log"));
   });
 
-  it("los textos de dato faltante nunca dicen 0 ni N/A", () => {
+  it("missing-data text never says 0 or N/A", () => {
     for (const copy of Object.values(MISSING_COPY)) {
       for (const text of [copy.short, copy.long]) {
         expect(text).not.toMatch(/\b0\b/);
@@ -33,7 +33,7 @@ describe("null no es cero", () => {
     }
   });
 
-  it("las medidas de toda la isla explican que no hay cifra por municipio", () => {
+  it("island-wide measures explain that there is no figure by municipio", () => {
     for (const metric of PR_METRICS) {
       const reason = missingReason(metric.id);
       if (metricGrain(metric.id) === "isla") expect(reason).toBe("geography_unavailable");
@@ -42,8 +42,8 @@ describe("null no es cero", () => {
   });
 });
 
-describe("rankings con datos que faltan", () => {
-  it("dejan fuera los municipios sin cifra y ordenan de mayor a menor", () => {
+describe("rankings with missing data", () => {
+  it("leave out municipios without a figure and sort from highest to lowest", () => {
     const partial = places.map((place) => ({
       ...place,
       values: {
@@ -59,7 +59,7 @@ describe("rankings con datos que faltan", () => {
     }
   });
 
-  it("calculan la mediana solo con las cifras publicadas", () => {
+  it("compute the median only from published figures", () => {
     const three = places.map((place, index) => ({
       ...place,
       values: { ...place.values, poverty: index < 3 ? [10, 30, 20][index] : null },
@@ -69,7 +69,7 @@ describe("rankings con datos que faltan", () => {
     expect(median).toBe(20);
   });
 
-  it("dan el mismo orden cada vez, aun con empates", () => {
+  it("give the same order every time, even with ties", () => {
     const first = rankByMetric(places, "traffic", "linear").ranked.map((place) => place.id);
     const second = rankByMetric([...places].reverse(), "traffic", "linear").ranked.map(
       (place) => place.id,
@@ -77,20 +77,20 @@ describe("rankings con datos que faltan", () => {
     expect(second).toEqual(first);
   });
 
-  it("devuelven una lista vacía, no ceros, cuando nadie tiene cifra", () => {
+  it("return an empty list, not zeros, when nobody has a figure", () => {
     const empty = places.map((place) => ({ ...place, values: { ...place.values, poverty: null } }));
     expect(rankByMetric(empty, "poverty", "linear").ranked).toEqual([]);
   });
 });
 
-describe("límites de las cifras", () => {
+describe("figure limits", () => {
   const percentMetrics = PR_METRICS.filter((metric) => metric.format(50).endsWith("%"));
 
-  it("hay medidas en por ciento que revisar", () => {
+  it("there are percentage measures to check", () => {
     expect(percentMetrics.length).toBeGreaterThan(15);
   });
 
-  it("todo por ciento está entre 0 y 100", () => {
+  it("every percentage is between 0 and 100", () => {
     for (const metric of percentMetrics) {
       if (metricGrain(metric.id) === "isla") continue;
       for (const place of places) {
@@ -102,7 +102,7 @@ describe("límites de las cifras", () => {
     }
   });
 
-  it("todas las medidas por municipio son números finitos o null (nunca undefined)", () => {
+  it("all municipio measures are finite numbers or null (never undefined)", () => {
     for (const metric of PR_METRICS) {
       for (const place of places) {
         const value = place.values[metric.id];
@@ -112,7 +112,7 @@ describe("límites de las cifras", () => {
     }
   });
 
-  it("las cifras por municipio no son negativas", () => {
+  it("municipio figures are not negative", () => {
     for (const metric of PR_METRICS) {
       for (const place of places) {
         const value = place.values[metric.id];

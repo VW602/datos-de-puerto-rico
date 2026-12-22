@@ -38,13 +38,13 @@ const changed = [...wanted].filter(
 const present = [...wanted.keys()].some((p) => existsSync(join(ROOT, p))) || existing.length > 0;
 
 if (changed.length === 0 && extra.length === 0) {
-  console.log("Sin cambios.");
+  console.log("No changes.");
 } else if (process.argv.includes("--check")) {
-  console.error(`Desactualizado: ${[...changed.map(([p]) => p), ...extra].slice(0, 5).join(", ")}`);
+  console.error(`Out of date: ${[...changed.map(([p]) => p), ...extra].slice(0, 5).join(", ")}`);
   process.exit(1);
 } else if (present && !process.argv.includes("--allow-changes") && existsSync(join(ROOT, OUTPUT))) {
   console.error(
-    "Los archivos de FEMA cambiarían. No se sobrescriben sin revisar: usa --allow-changes si el cambio es esperado.",
+    "The FEMA files would change. Not overwritten without review: use --allow-changes if the change is expected.",
   );
   process.exit(1);
 } else {
@@ -54,5 +54,5 @@ if (changed.length === 0 && extra.length === 0) {
     mkdirSync(dirname(join(ROOT, p)), { recursive: true });
     writeFileSync(join(ROOT, p), content);
   }
-  console.log(`Escrito: ${OUTPUT} y ${wanted.size - 1} archivos de proyectos.`);
+  console.log(`Wrote: ${OUTPUT} and ${wanted.size - 1} archivos de proyectos.`);
 }

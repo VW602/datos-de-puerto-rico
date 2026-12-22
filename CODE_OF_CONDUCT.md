@@ -1,40 +1,40 @@
-# Código de conducta
+# Code of conduct
 
-Este proyecto trata sobre datos públicos de Puerto Rico, y a veces toca temas que
-dividen opiniones. Queremos que cualquier persona pueda participar sin importar su
-ideología, origen, edad, género, orientación, religión, discapacidad o dónde viva.
+This project is about public data for Puerto Rico, and it sometimes touches topics
+that divide opinions. We want anyone to be able to take part regardless of their
+ideology, origin, age, gender, orientation, religion, disability or where they live.
 
-## Lo que esperamos
+## What we expect
 
-- Respeto, aunque no estemos de acuerdo.
-- Discutir datos y fuentes, no personas.
-- Aceptar correcciones con buena fe.
-- Ayudar a quien está empezando.
+- Respect, even when we disagree.
+- Discussing data and sources, not people.
+- Accepting corrections in good faith.
+- Helping people who are just getting started.
 
-## Lo que no se acepta
+## What is not accepted
 
-- Insultos, acoso o ataques personales.
-- Usar el proyecto para hacer campaña política o atacar a partidos, gobiernos o
-  comunidades.
-- Publicar datos personales de alguien sin su permiso.
-- Lenguaje o imágenes sexuales, violentas o discriminatorias.
+- Insults, harassment or personal attacks.
+- Using the project to campaign politically or to attack parties, governments or
+  communities.
+- Publishing someone's personal data without their permission.
+- Sexual, violent or discriminatory language or images.
 
-## Cómo reportar
+## How to report
 
-Si algo pasa en un issue, un pull request o una discusión, puedes:
+If something happens in an issue, a pull request or a discussion, you can:
 
-- usar **Report content** en el menú (`…`) del comentario o del issue, que avisa a
-  quien mantiene el proyecto y a GitHub; o
-- abrir un reporte privado en **Security → Report a vulnerability** y escribir
-  «Conducta» en el título, si prefieres que no quede en público.
+- use **Report content** in the (`…`) menu of the comment or issue, which notifies
+  the maintainer and GitHub; or
+- open a private report under **Security → Report a vulnerability** and write
+  "Conduct" in the title, if you would rather it not be public.
 
-Los reportes se tratan con discreción. No hace falta dar más datos personales de
-los que ya tiene tu cuenta de GitHub.
+Reports are handled discreetly. You don't need to share more personal data than
+your GitHub account already has.
 
-## Qué pasa si alguien no cumple
+## What happens if someone breaks the rules
 
-Quien mantiene el proyecto puede editar o borrar comentarios, cerrar issues o
-bloquear a una persona, según la gravedad.
+The maintainer may edit or delete comments, close issues or block a person,
+depending on how serious it is.
 
-Este código está inspirado en el
+This code is inspired by the
 [Contributor Covenant](https://www.contributor-covenant.org/).
